@@ -156,6 +156,8 @@
   <div class="seg" data-setting="timer"><button type="button" value="1">Есть</button><button type="button" value="0">Без спешки</button></div>
   <h3><label for="own-who">Свои вопросы «Кто из нас?», каждый с новой строки. Они точно попадут в игру</label></h3>
   <textarea id="own-who" rows="4" placeholder="Кто в тот раз забыл палатку?"></textarea>
+  <h3>Тестовые игроки: отвечают сами, чтобы проверить игру без гостей</h3>
+  <div class="seg"><button type="button" id="bots-add">Добавить тестовых</button><button type="button" id="bots-remove">Убрать тестовых</button></div>
   <div class="foot">
     <button class="btn ghost" id="end" type="button">Закончить и всё удалить</button>
     <button class="btn" id="settings-close" type="button">Готово</button>
@@ -168,6 +170,7 @@
 <script src="qrcode.js"></script>
 <script src="party.js"></script>
 <script src="questions.js"></script>
+<script src="bots.js"></script>
 <script>
 (() => {
   'use strict';
@@ -198,6 +201,7 @@
   const list = () => Object.values(S.players).sort((a, b) => a.t - b.t);
   const isOn = id => Boolean(seats[id]?.on);
   const present = () => list().filter(p => isOn(p.id));
+  const firstHost = () => (present().find(p => !Bots.isBot(p.id)) || present()[0])?.id; // пульт боту только если людей нет
   const ranking = () => list().sort((a, b) => b.score - a.score || a.t - b.t);
   const current = () => S.rounds[S.round] || null;
   const validChoice = v => current()?.write ? typeof v === 'string' && v.trim().length > 0 && v.length <= 100 : S.game === 'know' ? /^[0-3]$/.test(v) : Boolean(S.players[v]);
@@ -213,7 +217,7 @@
         if (p) { p.name = seat.n; p.face = seat.i; }
         else if (list().length < MAX_PLAYERS) S.players[id] = { id, name: seat.n, face: seat.i, t: seat.t, score: 0, stats: { major: 0, chosen: 0, photo: 0, knows: 0, known: 0, mime: 0, sly: 0 } };
       }
-      if (!S.players[S.host] || !isOn(S.host)) S.host = present()[0]?.id || S.host;
+      if (!S.players[S.host] || !isOn(S.host) || Bots.isBot(S.host)) S.host = firstHost() || S.host;
       save(); update();
     }, showDenied);
     room.child('answers').on('value', snap => {
@@ -446,6 +450,7 @@
     if (S.phase === 'menu') document.querySelectorAll('.game').forEach(b => { b.disabled = !gameReady(b.value); });
     drawFooter();
     publish();
+    if (room) Bots.play({ room, screen: screenKey(), key: S.key, phase: S.phase, game: S.game, round: current(), players: present().map(p => p.id) });
   }
   const gameReady = g => present().length >= 3 && (g !== 'photo' || photoPlayers().length >= 2);
 
@@ -549,7 +554,21 @@
   /* ---------- Настройки ---------- */
   function drawSettings() {
     $('people').innerHTML = list().map(p => `<div class="person"><div>${face(p.face)}</div><b>${esc(p.name)}</b><button type="button" data-host="${esc(p.id)}" aria-pressed="${p.id === S.host}">${p.id === S.host ? 'Пульт здесь' : 'Дать пульт'}</button><button type="button" data-kick="${esc(p.id)}" aria-label="Убрать игрока ${esc(p.name)}">Убрать</button></div>`).join('') || '<p>Пока никого</p>';
-    document.querySelectorAll('.seg').forEach(seg => [...seg.children].forEach(b => b.setAttribute('aria-pressed', String(Number(b.value) === S.settings[seg.dataset.setting]))));
+    document.querySelectorAll('.seg[data-setting]').forEach(seg => [...seg.children].forEach(b => b.setAttribute('aria-pressed', String(Number(b.value) === S.settings[seg.dataset.setting]))));
+  }
+  function kick(id) {
+    room.child(`seats/${id}/on`).onDisconnect().cancel();
+    room.child('seats/' + id).remove().catch(() => {});
+    if (['q', 'intro', 'ready', 'reveal'].includes(S.phase)) S.phase = 'menu', S.key = Party.newId(), timers.forEach(clearTimeout);
+    delete S.players[id]; delete seats[id]; delete photos[id]; savePhotos();
+    if (S.host === id) S.host = firstHost() || '';
+  }
+  async function addBots() {
+    const button = $('bots-add');
+    button.disabled = true; button.textContent = 'Заходят…';
+    try { await Bots.join(room, list(), 8); } catch { /* игру закончили или пропала связь */ }
+    button.disabled = false; button.textContent = 'Добавить тестовых';
+    if (S) drawSettings();
   }
   $('settings-btn').onclick = () => { $('own-who').value = S.own; drawSettings(); $('settings').showModal(); };
   $('settings-close').onclick = () => $('settings').close();
@@ -558,22 +577,19 @@
     const b = e.target.closest('button');
     if (!b) return;
     const seg = b.closest('.seg');
-    if (seg) S.settings[seg.dataset.setting] = Number(b.value);
+    if (b.id === 'bots-add') { addBots(); return; }
+    if (b.id === 'bots-remove') list().filter(p => Bots.isBot(p.id)).forEach(p => kick(p.id));
+    else if (seg) S.settings[seg.dataset.setting] = Number(b.value);
     else if (b.dataset.host) S.host = b.dataset.host;
-    else if (b.dataset.kick) {
-      const id = b.dataset.kick;
-      room.child('seats/' + id).remove().catch(() => {});
-      if (['q', 'intro', 'ready', 'reveal'].includes(S.phase)) S.phase = 'menu', S.key = Party.newId(), timers.forEach(clearTimeout);
-      delete S.players[id]; delete seats[id]; delete photos[id]; savePhotos();
-      if (S.host === id) S.host = present()[0]?.id || '';
-    } else return;
+    else if (b.dataset.kick) kick(b.dataset.kick);
+    else return;
     save(); drawSettings(); update();
   });
   let sure = false;
   $('end').onclick = () => {
     if (!sure) { sure = true; $('end').textContent = 'Точно удалить игру и фото?'; setTimeout(() => { sure = false; $('end').textContent = 'Закончить и всё удалить'; }, 4000); return; }
     sure = false; $('end').textContent = 'Закончить и всё удалить';
-    timers.forEach(clearTimeout);
+    timers.forEach(clearTimeout); Bots.reset();
     ['seats', 'answers', 'photos', 'cmd'].forEach(n => room.child(n).off());
     room.remove().catch(() => {});
     room = null; S = null; photos = {}; seats = {}; published = ''; drawn = '';
@@ -636,7 +652,7 @@
   }
   $('garland').innerHTML = `<path d="${wire}" fill="none" stroke="#1c2321" stroke-width="4"/>${lamps}`;
 
-  if (Party.ready()) Party.onConnection(v => { online = v; clearTimeout(offTimer); if (v) $('offline').hidden = true; else offTimer = setTimeout(() => { $('offline').hidden = false; }, 4000); });
+  if (Party.ready()) Party.onConnection(v => { online = v; clearTimeout(offTimer); if (v) { $('offline').hidden = true; if (room) Bots.wake(room, Object.keys(S.players)); } else offTimer = setTimeout(() => { $('offline').hidden = false; }, 4000); });
   try { S = JSON.parse(store.get('tv')); photos = JSON.parse(store.get('photos')) || {}; } catch { S = null; }
   if (S && Party.isCode(S.code) && Party.ready()) {
     if (['q', 'ready'].includes(S.phase)) { S.round--; S.phase = 'intro'; S.key = Party.newId(); } // раунд, прерванный перезагрузкой, начнём заново
