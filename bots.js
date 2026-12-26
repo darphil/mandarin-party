@@ -4,6 +4,10 @@ window.Bots = (() => {
   'use strict';
   const NAMES = ['Бип', 'Буп', 'Болтик', 'Винтик', 'Вольт', 'Байт', 'Пиксель'];
   const TEXTS = ['Спросите у моего кота', 'Оливье. Всегда оливье', 'Я всё отрицаю', 'Это был не я, а мандарин', 'Без комментариев, тут дети', 'Ничего, я же просто бот', 'Караоке в три часа ночи', 'Сорок пар одинаковых носков', 'Отвечу только при адвокате', 'Танец с пылесосом', 'Бип-буп, ошибка 2027', 'Салат из одного ингредиента'];
+  const FACTS = {
+    truth: ['Я сделан из нулей и единиц', 'Я ни разу в жизни не ел', 'Меня придумали в этом декабре', 'Я не сплю по ночам', 'Я живу в телевизоре', 'У меня шесть братьев и сестёр', 'Я играю в эту игру каждый день'],
+    lie: ['Я прыгал с парашютом', 'Я умею печь блины', 'Я выиграл в лотерею', 'Я боюсь голубей', 'Я пел в школьном хоре', 'Я дважды терял паспорт', 'Я говорю по-португальски']
+  };
   const isBot = id => /^TEST/.test(id);
   const any = list => list[Math.floor(Math.random() * list.length)];
   const between = (a, b) => (a + Math.random() * (b - a)) * 1000;
@@ -58,7 +62,11 @@ window.Bots = (() => {
     const favourite = any(players); // чтобы в «Кто из нас?» набиралось большинство
     for (const id of bots) {
       let v, wait = between(2, 7);
-      if (round.write) {
+      if (round.part) {
+        const pool = FACTS[round.part];
+        v = pool[bots.indexOf(id) % pool.length]; wait = between(3, 9);
+      } else if (game === 'truth') { if (id === round.hero) continue; v = String(Math.floor(Math.random() * 2)); }
+      else if (round.write) {
         if (!texts.length) texts = [...TEXTS].sort(() => Math.random() - .5);
         v = texts.pop(); wait = between(3, 10);
       } else if (game === 'know') v = String(Math.floor(Math.random() * 4));

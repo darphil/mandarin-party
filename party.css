@@ -11,6 +11,7 @@
 [data-game="know"] { --field: var(--berry); --on-field: #fff; }
 [data-game="mime"] { --field: #22b8c6; --on-field: var(--ink); }
 [data-game="wrote"] { --field: #5a34b8; --on-field: #fff; }
+[data-game="truth"] { --field: #1f5fd0; --on-field: #fff; }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--field); color: var(--on-field); font-family: Rubik, system-ui, sans-serif; transition: background-color .4s; }
 h1, h2, .dela { font-family: Dela, Rubik, system-ui, sans-serif; font-weight: 400; margin: 0; line-height: 1.12; overflow-wrap: anywhere; text-wrap: balance; }

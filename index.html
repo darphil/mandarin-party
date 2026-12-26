@@ -29,7 +29,7 @@
   .btn.light { background: #fff; color: var(--ink); }
   .word { font-size: clamp(34px, 11vw, 48px); background: #fff; color: var(--ink); border-radius: 24px; padding: 18px 14px; }
   textarea { width: 100%; font: 600 20px/1.35 Rubik, sans-serif; padding: 14px 16px; border: 0; border-radius: 20px; background: #fff; color: var(--ink); resize: none; }
-  #remote .stack { gap: 8px; } #remote .btn { min-height: 52px; font-size: 18px; padding: 8px 18px; }
+  #remote .stack { gap: 8px; } #remote .pair .btn { font-size: 16px; line-height: 1.15; } #sum { grid-column: 1 / -1; } #remote .btn { min-height: 52px; font-size: 18px; padding: 8px 18px; }
   .link { background: none; color: inherit; text-decoration: underline; min-height: 44px; }
   input[type="text"] { width: 100%; font: 700 24px/1.2 Rubik, sans-serif; text-align: center; padding: 15px; border: 0; border-radius: 20px; background: #fff; color: var(--ink); }
   #code { font: 400 34px/1 Dela, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
@@ -186,8 +186,9 @@
   function questionScreen() {
     const mine = answer?.k === pub.key ? answer.v : null;
     const hero = pub.hero === id, lock = pub.game === 'photo' && mine !== null;
-    const people = pub.players, options = pub.game === 'know' ? pub.options.map((label, i) => ({ v: String(i), label })) : people.map(p => ({ v: p.id, label: p.n, art: face(p.i) }));
-    const title = pub.game === 'wrote' ? 'Кто это написал?' : pub.game === 'know' ? (hero ? 'Отвечай честно!' : `Что ответит ${player(pub.hero)?.n}?`) : pub.title;
+    const people = pub.players, options = pub.options ? pub.options.map((label, i) => ({ v: String(i), label: pub.game === 'truth' ? `${i + 1}. ${label}` : label })) : people.map(p => ({ v: p.id, label: p.n, art: face(p.i) }));
+    if (pub.game === 'truth' && hero) return wait('Сейчас про тебя!', 'Сделай честное лицо и не выдай, где ложь.');
+    const title = pub.game === 'truth' ? `Где ложь? Игрок: ${player(pub.hero)?.n}` : pub.game === 'wrote' ? 'Кто это написал?' : pub.game === 'know' ? (hero ? 'Отвечай честно!' : `Что ответит ${player(pub.hero)?.n}?`) : pub.title;
     show(
       el('h1', { text: title }),
       ['know', 'wrote'].includes(pub.game) && el('p', { text: pub.game === 'wrote' ? `«${pub.title}»` : pub.title }),
@@ -203,7 +204,7 @@
     const area = el('textarea', { id: 'text', maxLength: 100, rows: 3, placeholder: 'Твой ответ', value: text.value, label: pub.title, oninput: e => { text.value = e.target.value; } });
     const form = el('form', { class: 'stack' }, area, el('button', { class: 'btn', text: sent ? 'Изменить ответ' : 'Отправить' }));
     form.onsubmit = e => { e.preventDefault(); const v = area.value.trim(); if (v) send(v); else area.focus(); };
-    show(el('h1', { text: pub.title }), form, el('p', { class: 'hint', text: sent ? '✓ Отправлено! Ждём остальных' : 'Ответ покажут без имени. Пиши так, чтобы не узнали!' }));
+    show(el('h1', { text: pub.title }), form, el('p', { class: 'hint', text: sent ? '✓ Отправлено! Ждём остальных' : pub.part === 'truth' ? 'Шаг 1 из 2. Пиши то, что было на самом деле' : pub.part ? 'Шаг 2 из 2. Пусть звучит как правда!' : 'Ответ покажут без имени. Пиши так, чтобы не узнали!' }));
   }
 
   function stagePress(d, k) { navigator.vibrate?.(40); room.child('cmd').set({ k, d, by: id }).catch(() => {}); }
@@ -234,10 +235,10 @@
     const label = { lobby: 'Все на месте, начинаем!', intro: 'Поехали!', ready: 'Начинаем!', q: pub.write ? 'Хватит писать' : pub.game === 'mime' ? 'Закончить раньше' : 'Показать ответ сейчас', reveal: pub.last ? 'К счёту' : 'Дальше', scores: 'В меню игр', final: 'Играть ещё' }[pub.phase];
     const buttons = [];
     if (pub.phase === 'menu') {
-      for (const [g, t] of [['who', 'Кто из нас?'], ['photo', 'Чьё это фото?'], ['know', 'Насколько ты меня знаешь?'], ['mime', 'Крокодил'], ['wrote', 'Кто это написал?']]) buttons.push(el('button', { class: 'btn light', type: 'button', text: t, disabled: !pub.enough || (g === 'photo' && !pub.canPhoto), onclick: press(g) }));
-      if (pub.played.length) buttons.push(el('button', { class: 'btn', type: 'button', text: 'Подвести итоги', onclick: press('final') }));
+      for (const [g, t] of [['who', 'Кто из нас?'], ['photo', 'Чьё это фото?'], ['know', 'Насколько ты меня знаешь?'], ['mime', 'Крокодил'], ['wrote', 'Кто это написал?'], ['truth', 'Правда или ложь?']]) buttons.push(el('button', { class: 'btn light', type: 'button', text: t, disabled: !pub.enough || (g === 'photo' && !pub.canPhoto), onclick: press(g) }));
+      if (pub.played.length) buttons.push(el('button', { class: 'btn', type: 'button', text: 'Подвести итоги', id: 'sum', onclick: press('final') }));
     } else buttons.push(el('button', { class: 'btn' + (pub.phase === 'q' ? ' light' : ''), type: 'button', text: pub.phase === 'lobby' && !pub.enough ? 'Нужно хотя бы трое' : label, disabled: pub.phase === 'lobby' && !pub.enough, onclick: press('next') }));
-    box.replaceChildren(el('p', { text: 'Пульт у тебя' }), el('div', { class: 'stack' }, ...buttons));
+    box.replaceChildren(el('p', { text: 'Пульт у тебя' }), el('div', { class: 'stack' + (pub.phase === 'menu' ? ' pair' : '') }, ...buttons));
   }
 
   function render(force = false) {

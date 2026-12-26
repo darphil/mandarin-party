@@ -55,13 +55,14 @@
   @keyframes pop { from { transform: scale(0) rotate(-20deg); } }
 
   /* меню */
-  .menu h1 { font-size: calc(var(--u) * 4); text-align: center; margin-bottom: calc(var(--u) * 2); }
-  .games { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 1.4); margin: 0 calc(var(--u) * -2.6); }
-  .game { background: var(--field); color: var(--on-field); border-radius: calc(var(--u) * 2.6); padding: calc(var(--u) * 1.6); text-align: left; display: flex; flex-direction: column; gap: calc(var(--u) * .9); min-height: calc(var(--u) * 29); font-size: calc(var(--u) * 1.55); transition: transform .15s; }
+  .menu h1 { font-size: calc(var(--u) * 3.4); text-align: center; margin-bottom: calc(var(--u) * 1.4); }
+  .games { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 1.4); margin: 0 calc(var(--u) * -1.6); }
+  .game { background: var(--field); color: var(--on-field); border-radius: calc(var(--u) * 2.6); padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6); text-align: left; display: grid; grid-template-columns: 1fr calc(var(--u) * 6); gap: 0 calc(var(--u) * 1); align-items: center; position: relative; min-height: calc(var(--u) * 13.4); font-size: calc(var(--u) * 1.5); transition: transform .15s; }
   .game:not(:disabled):hover { transform: translateY(-6px) rotate(-.6deg); }
-  .game h2 { font-size: calc(var(--u) * 2.05); }
-  .game .pic { width: calc(var(--u) * 8); margin-top: auto; align-self: end; }
-  .game p { line-height: 1.35; }
+  .game h2 { font-size: calc(var(--u) * 1.9); }
+  .game .was { position: absolute; top: calc(var(--u) * -.7); right: calc(var(--u) * 1.4); background: var(--ink); color: #fff; border-radius: 99px; padding: .25em .9em; font-weight: 700; font-size: calc(var(--u) * 1.2); }
+  .game p { margin-top: calc(var(--u) * .7); }
+  .game p { line-height: 1.3; }
   .menu [data-game="who"] { --field: #fff; --on-field: var(--ink); }
 
   /* раунды */
@@ -79,6 +80,7 @@
   .options { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1.4); max-width: calc(var(--u) * 78); margin: calc(var(--u) * 2) auto 0; }
   .option { background: #fff; color: var(--ink); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1) calc(var(--u) * 2); font-weight: 700; font-size: calc(var(--u) * 2.2); display: flex; align-items: center; justify-content: space-between; gap: .6em; text-align: left; min-height: calc(var(--u) * 6.4); }
   .option.dim { opacity: .4; }
+  .claims { grid-template-columns: 1fr; } .claims .option { font-size: calc(var(--u) * 2.4); line-height: 1.25; overflow-wrap: anywhere; justify-content: flex-start; } .claims .num { flex: none; font: 400 calc(var(--u) * 3.4)/1 Dela, sans-serif; width: 1em; } .claims .words { flex: 1; } .claims em { flex: none; font: 400 calc(var(--u) * 2.2)/1 Dela, sans-serif; }
   .option.right { background: var(--sun); }
   .minis { display: flex; } .minis span { width: calc(var(--u) * 3); margin-left: calc(var(--u) * -.7); }
   .portrait { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 2); align-items: center; justify-content: center; max-width: calc(var(--u) * 78); margin: 0 auto; text-align: left; }
@@ -179,11 +181,12 @@
   const stage = $('stage');
   const MAX_PLAYERS = 12;
   const GAMES = {
-    who: { title: 'Кто из нас?', face: 7, seconds: 30, menu: 'Вопрос на экране, все тычут друг в друга. Угадай, кого выберет большинство.', intro: 'Прочитай вопрос и выбери имя. У кого больше всего голосов, тот и победил в вопросе. Голосовал за него? Получай 2 мандарина. За себя тоже можно!' },
+    who: { title: 'Кто из нас?', face: 7, seconds: 30, menu: 'Все голосуют, про кого из вас вопрос. Мандарины тем, кто выбрал как большинство.', intro: 'Прочитай вопрос и выбери имя. У кого больше всего голосов, тот и победил в вопросе. Голосовал за него? Получай 2 мандарина. За себя тоже можно!' },
     photo: { title: 'Чьё это фото?', face: 1, seconds: 24, menu: 'Снимок медленно выходит из тумана. Кто узнает первым?', intro: 'Фото постепенно становится чётким. Отвечай быстро: сначала дают 3 мандарина, потом 2, потом 1. Передумать нельзя! Если на фото ты, выбери кого угодно и не подавай виду.' },
     know: { title: 'Насколько ты меня знаешь?', face: 2, seconds: 40, menu: 'Один отвечает про себя, остальные угадывают его ответ.', intro: 'Герой раунда честно отвечает про себя, остальные угадывают. Угадаешь, получишь 2 мандарина, а герою достанется по одному за каждого, кто его знает.' },
-    mime: { title: 'Крокодил', face: 3, seconds: 60, menu: 'Минута на сцене: слова на телефоне, показывать без звука. Остальные кричат.', intro: 'Слова увидит только тот, кто на сцене. Показывай без слов и звуков, остальные выкрикивают ответы. За каждое угаданное слово мандарин получают оба: и кто показал, и кто угадал.' },
-    wrote: { title: 'Кто это написал?', face: 8, seconds: 30, menu: 'Анонимные ответы на неудобные вопросы. Угадай, чей это почерк.', intro: 'Все отвечают на один вопрос, а потом угадывают авторов. Угадаешь, получишь 2 мандарина. Автору достанется по одному за каждого, кто ошибся, так что пиши хитро!' }
+    mime: { title: 'Крокодил', face: 3, seconds: 60, menu: 'Минута на сцене: слова на телефоне, показывать молча. Остальные кричат.', intro: 'Слова увидит только тот, кто на сцене. Показывай без слов и звуков, остальные выкрикивают ответы. За каждое угаданное слово мандарин получают оба: и кто показал, и кто угадал.' },
+    wrote: { title: 'Кто это написал?', face: 8, seconds: 30, menu: 'Анонимные ответы на неудобные вопросы. Угадай, чей это почерк.', intro: 'Все отвечают на один вопрос, а потом угадывают авторов. Угадаешь, получишь 2 мандарина. Автору достанется по одному за каждого, кто ошибся, так что пиши хитро!' },
+    truth: { title: 'Правда или ложь?', face: 11, seconds: 45, menu: 'Каждый пишет о себе правду и выдумку. Угадай, где ложь.', intro: 'Сначала каждый напишет о себе одну правду и одну выдумку. Потом увидим обе и угадаем, где ложь. Угадаешь, получишь 2 мандарина. Автору достанется по одному за каждого, кто поверил в выдумку.' }
   };
   const fruits = n => `${n} ${plural(n, 'мандарин', 'мандарина', 'мандаринов')}`;
   const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -204,7 +207,7 @@
   const firstHost = () => (present().find(p => !Bots.isBot(p.id)) || present()[0])?.id; // пульт боту только если людей нет
   const ranking = () => list().sort((a, b) => b.score - a.score || a.t - b.t);
   const current = () => S.rounds[S.round] || null;
-  const validChoice = v => current()?.write ? typeof v === 'string' && v.trim().length > 0 && v.length <= 100 : S.game === 'know' ? /^[0-3]$/.test(v) : Boolean(S.players[v]);
+  const validChoice = v => current()?.write ? typeof v === 'string' && v.trim().length > 0 && v.length <= 100 : S.game === 'truth' ? /^[01]$/.test(v) : S.game === 'know' ? /^[0-3]$/.test(v) : Boolean(S.players[v]);
 
   /* ---------- Комната ---------- */
   function connect(code) {
@@ -215,7 +218,7 @@
       for (const [id, seat] of Object.entries(seats)) {
         const p = S.players[id];
         if (p) { p.name = seat.n; p.face = seat.i; }
-        else if (list().length < MAX_PLAYERS) S.players[id] = { id, name: seat.n, face: seat.i, t: seat.t, score: 0, stats: { major: 0, chosen: 0, photo: 0, knows: 0, known: 0, mime: 0, sly: 0 } };
+        else if (list().length < MAX_PLAYERS) S.players[id] = { id, name: seat.n, face: seat.i, t: seat.t, score: 0, stats: { major: 0, chosen: 0, photo: 0, knows: 0, known: 0, mime: 0, sly: 0, liar: 0 } };
       }
       if (!S.players[S.host] || !isOn(S.host) || Bots.isBot(S.host)) S.host = firstHost() || S.host;
       save(); update();
@@ -269,7 +272,8 @@
     }
     if (r && ['q', 'reveal'].includes(S.phase)) {
       pub.title = r.title; if (r.write) pub.write = 1; pub.last = S.round + 1 === S.rounds.length ? 1 : 0;
-      if (S.game === 'know') { pub.hero = r.hero; pub.options = r.options; }
+      if (r.options) { pub.hero = r.hero; pub.options = r.options; }
+      if (r.part) pub.part = r.part;
     }
     if (S.phase === 'reveal' && S.result) pub.result = { text: S.result.text, d: S.result.deltas };
     const text = JSON.stringify(pub);
@@ -335,6 +339,10 @@
       const authors = shuffle(present()).map(p => p.id), half = Math.ceil(authors.length / 2);
       S.rounds = takeQuestions('wrote', QUESTIONS.wrote, 2).map((title, i) => ({ title, write: true, authors: i ? authors.slice(half) : authors.slice(0, half) }));
     }
+    if (game === 'truth') {
+      S.facts = {};
+      S.rounds = [{ title: 'Напиши о себе правду, в которую трудно поверить', write: true, part: 'truth' }, { title: 'А теперь придумай о себе то, чего не было', write: true, part: 'lie' }];
+    }
     sound('start');
     go('intro');
   }
@@ -362,7 +370,7 @@
 
   function checkComplete() {
     if (S.phase !== 'q' || S.game === 'mime') return;
-    const waiting = present();
+    const r = current(), waiting = present().filter(p => !(S.game === 'truth' && p.id === r.hero)); // автор и так знает, где ложь
     if (!closing && waiting.length && waiting.every(p => answers[p.id])) {
       closing = true; // секунда на то, чтобы увидеть последнюю галочку
       timers.push(setTimeout(reveal, 900));
@@ -374,6 +382,15 @@
     const r = current(), deltas = {}, give = (id, n) => { deltas[id] = (deltas[id] || 0) + n; };
     const voters = Object.keys(answers).filter(id => S.players[id]);
     let text = '';
+    if (r.part) {
+      voters.forEach(id => { S.facts[id] = { ...S.facts[id], [r.part]: answers[id].v.trim() }; });
+      if (r.part === 'lie') S.rounds.push(...shuffle(Object.keys(S.facts).filter(id => S.players[id] && S.facts[id].truth && S.facts[id].lie)).map(id => {
+        const options = shuffle([S.facts[id].truth, S.facts[id].lie]);
+        return { title: 'Где ложь?', hero: id, options, lie: options.indexOf(S.facts[id].lie) };
+      }));
+      nextRound();
+      return;
+    }
     if (r.write) {
       const texts = r.authors.filter(id => answers[id]).map(id => ({ title: answers[id].v.trim(), prompt: r.title, hero: id }));
       S.rounds.splice(S.round + 1, 0, ...shuffle(texts));
@@ -385,6 +402,13 @@
       right.forEach(id => give(id, 2));
       if (fooled) { give(r.hero, fooled); S.players[r.hero].stats.sly += fooled; }
       text = `Это ${S.players[r.hero].name}!`;
+      S.result = { right, fooled };
+    }
+    if (S.game === 'truth') {
+      const guessers = voters.filter(id => id !== r.hero), right = guessers.filter(id => answers[id].v === String(r.lie)), fooled = guessers.length - right.length;
+      right.forEach(id => give(id, 2));
+      if (fooled) { give(r.hero, fooled); S.players[r.hero].stats.liar = (S.players[r.hero].stats.liar || 0) + fooled; }
+      text = `Ложь под номером ${r.lie + 1}`;
       S.result = { right, fooled };
     }
     if (S.game === 'mime') {
@@ -463,7 +487,7 @@
     },
     menu() {
       return `<section class="menu"><h1>${S.played.length ? 'Что дальше?' : 'С чего начнём?'}</h1><div class="games">${Object.entries(GAMES).map(([id, g]) => `
-        <button class="game" type="button" value="${id}" data-game="${id}"><h2>${g.title}</h2><p>${id === 'photo' && photoPlayers().length < 2 ? 'Нужно хотя бы два фото. Добавить их можно с телефона, нажав на своё имя.' : g.menu}</p>${S.played.includes(id) ? '<p><b>Уже играли</b></p>' : ''}<div class="pic">${face(g.face)}</div></button>`).join('')}</div></section>`;
+        <button class="game" type="button" value="${id}" data-game="${id}"><div><h2>${g.title}</h2><p>${id === 'photo' && photoPlayers().length < 2 ? 'Нужно хотя бы два фото. Добавь своё: нажми на телефоне на своё имя.' : g.menu}</p></div><div class="pic">${face(g.face)}</div>${S.played.includes(id) ? '<span class="was">Уже играли</span>' : ''}</button>`).join('')}</div></section>`;
     },
     intro() {
       const g = GAMES[S.game];
@@ -479,6 +503,8 @@
       const bar = timed() ? `<div class="timer"><i style="animation-duration:${sec}s"></i></div>` : '';
       if (S.game === 'photo') return `<section class="round"><figure class="photo blur"><div><img src="${photos[r.hero] || ''}" alt="Размытое фото" style="animation-duration:${sec}s"></div><figcaption>Кто это?</figcaption></figure>${bar}</section>`;
       if (S.game === 'mime') return `<section class="round"><div class="intro"><div class="pic">${face(S.players[r.hero].face)}</div></div><h1>${esc(S.players[r.hero].name)} показывает!</h1><p class="note">Кричите ответы вслух</p><div class="hits" id="hits"></div>${bar}</section>`;
+      if (r.part) return `<section class="round"><div class="kicker">${r.part === 'truth' ? 'Шаг 1 из 2: правда' : 'Шаг 2 из 2: ложь'}</div><h1>${esc(r.title)}</h1><p class="note">Пишем на телефонах. Никому не показывай!</p>${bar}</section>`;
+      if (S.game === 'truth') return `<section class="round">${portrait(r)}${claims(r)}${bar}</section>`;
       if (r.write) return `<section class="round"><div class="kicker">Пишем на телефонах</div><h1>${esc(r.title)}</h1><p class="note">Подписи не будет. Но узнать тебя попробуют все!</p>${bar}</section>`;
       if (S.game === 'wrote') return `<section class="round"><div class="kicker">${esc(r.prompt)}</div><blockquote>${esc(r.title)}</blockquote><p class="note">Чей это ответ?</p>${bar}</section>`;
       if (S.game === 'know') return `<section class="round">${portrait(r)}<div class="options">${r.options.map(o => `<div class="option">${esc(o)}</div>`).join('')}</div>${bar}</section>`;
@@ -488,6 +514,7 @@
       const r = current(), res = S.result;
       if (S.game === 'mime') return `<section class="round"><div class="intro"><div class="pic">${face(S.players[r.hero].face)}</div></div><h1>${esc(res.text)}</h1><div class="hits">${hitList(r)}</div></section>`;
       if (S.game === 'wrote') return `<section class="round"><div class="kicker">${esc(r.prompt)}</div><blockquote class="small">${esc(r.title)}</blockquote><div class="author"><div class="pic">${face(S.players[r.hero].face)}</div><h1>${esc(res.text)}</h1></div><p class="note">${res.right.length ? `Угадали: ${res.right.map(id => esc(S.players[id].name)).join(', ')}. ` : 'Никто не угадал! '}${res.fooled ? `Автору +${res.fooled}` : ''}</p></section>`;
+      if (S.game === 'truth') return `<section class="round">${portrait(r)}${claims(r, res)}<p class="note">${res.right.length ? `Угадали: ${res.right.map(id => esc(S.players[id].name)).join(', ')}. ` : 'Никто не угадал! '}${res.fooled ? `Автору +${res.fooled}` : ''}</p></section>`;
       if (S.game === 'photo') return `<section class="round"><figure class="photo"><div><img src="${photos[r.hero] || ''}" alt="Фото: ${esc(S.players[r.hero].name)}"></div><figcaption>Это ${esc(S.players[r.hero].name)}!</figcaption></figure><p class="note">${res.right.length ? 'Мандарины получают: ' + res.right.map(id => `${esc(S.players[id].name)} +${res.deltas[id]}`).join(', ') : 'Никто не узнал! Герою фото +3'}</p></section>`;
       if (S.game === 'know') return `<section class="round">${portrait(r)}<div class="options">${r.options.map((o, i) => `<div class="option ${res.truth === null ? '' : String(i) === res.truth ? 'right' : 'dim'}">${esc(o)}<span class="minis">${minis(Object.keys(res.votes).filter(id => id !== r.hero && res.votes[id] === String(i)))}</span></div>`).join('')}</div><p class="note">${res.truth === null ? esc(res.text) : res.right.length ? `Угадали: ${res.right.map(id => esc(S.players[id].name)).join(', ')}` : 'Никто не угадал. Вы точно друзья?'}</p></section>`;
       const rows = Object.entries(res.counts).sort((a, b) => b[1] - a[1]).slice(0, 4), max = rows[0]?.[1] || 1;
@@ -507,12 +534,13 @@
   };
   const hitList = r => r.hits.map(h => `<span>${esc(h.word)} <i>${esc(S.players[h.who]?.name || '')}</i></span>`).join('');
   function drawHits() { if ($('hits')) $('hits').innerHTML = hitList(current()); }
-  const portrait = r => `<div class="portrait"><div class="pic">${face(S.players[r.hero].face)}</div><div><div class="kicker" style="margin:0">Герой раунда: ${esc(S.players[r.hero].name)} · ${S.round + 1} из ${S.rounds.length}</div><h1 style="font-size:calc(var(--u) * 4)">${esc(r.title)}</h1></div></div>`;
+  const claims = (r, res) => `<div class="options claims">${r.options.map((o, i) => `<div class="option ${res && i === r.lie ? 'right' : ''}"><span class="num">${i + 1}</span><span class="words">${esc(o)}</span>${res ? `<span class="minis">${minis(Object.keys(res.votes).filter(id => id !== r.hero && res.votes[id] === String(i)))}</span><em>${i === r.lie ? 'Ложь' : 'Правда'}</em>` : ''}</div>`).join('')}</div>`;
+  const portrait = r => `<div class="portrait"><div class="pic">${face(S.players[r.hero].face)}</div><div><div class="kicker" style="margin:0">Герой раунда: ${esc(S.players[r.hero].name)} · ${S.game === 'truth' ? S.round - 1 : S.round + 1} из ${S.rounds.length - (S.game === 'truth' ? 2 : 0)}</div><h1 style="font-size:calc(var(--u) * 4)">${esc(r.title)}</h1></div></div>`;
   const minis = ids => ids.map(id => `<span>${face(S.players[id].face)}</span>`).join('');
 
   function awards() {
     const best = key => list().reduce((a, p) => (p.stats[key] > (a?.stats[key] || 0) ? p : a), null);
-    return [['Голос народа', best('major')], ['Главная тема вечера', best('chosen')], ['Оскар за крокодила', best('mime')], ['Тайный автор', best('sly')], ['Орлиный глаз', best('photo')], ['Знает всех', best('knows')], ['Открытая книга', best('known')]].filter(a => a[1]).slice(0, 5);
+    return [['Голос народа', best('major')], ['Главная тема вечера', best('chosen')], ['Оскар за крокодила', best('mime')], ['Тайный автор', best('sly')], ['Лучший выдумщик', best('liar')], ['Орлиный глаз', best('photo')], ['Знает всех', best('knows')], ['Открытая книга', best('known')]].filter(a => a[1]).slice(0, 5);
   }
 
   function draw() {
@@ -545,7 +573,7 @@
   function hello() {
     $('footer').hidden = true;
     document.body.dataset.game = '';
-    stage.innerHTML = `<section class="hello"><div><h1>Мандариновый переполох</h1><p>Пять новогодних игр для своих. Вопросы на телевизоре, ответы на телефонах, победителю весь ящик мандаринов.</p><button class="btn" id="create" type="button" style="font-size:calc(var(--u) * 2.6)">Собрать компанию</button></div><div class="hero-pic">${face(0)}</div></section>`;
+    stage.innerHTML = `<section class="hello"><div><h1>Мандариновый переполох</h1><p>Шесть новогодних игр для своих. Вопросы на телевизоре, ответы на телефонах, победителю весь ящик мандаринов.</p><button class="btn" id="create" type="button" style="font-size:calc(var(--u) * 2.6)">Собрать компанию</button></div><div class="hero-pic">${face(0)}</div></section>`;
     $('create').disabled = !Party.ready();
     $('create').onclick = () => { S = fresh(Party.newCode()); photos = {}; savePhotos(); save(); drawn = ''; connect(S.code); sound('start'); update(); };
   }
