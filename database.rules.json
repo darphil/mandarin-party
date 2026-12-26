@@ -1,0 +1,104 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[A-Z2-9]{5}$/) && now < 1801440000000",
+        ".write": "$room.matches(/^[A-Z2-9]{5}$/) && now < 1801440000000",
+        "pub": {
+          ".validate": "newData.isString() && newData.val().length < 20000"
+        },
+        "seats": {
+          "$pid": {
+            ".validate": "$pid.matches(/^[0-4]$/) && newData.hasChildren(['c', 'on'])",
+            "c": {
+              ".validate": "newData.isString() && newData.val().length < 40"
+            },
+            "on": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "answers": {
+          "$pid": {
+            ".validate": "$pid.matches(/^[0-4]$/) && newData.hasChildren(['k', 'v', 'a'])",
+            "k": {
+              ".validate": "newData.isString() && newData.val().length < 40"
+            },
+            "v": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+            },
+            "a": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "party": {
+      "$room": {
+        ".read": "$room.matches(/^[A-Z2-9]{5}$/) && now < 1801440000000",
+        ".write": "$room.matches(/^[A-Z2-9]{5}$/) && now < 1801440000000",
+        "pub": {
+          ".validate": "newData.isString() && newData.val().length < 30000"
+        },
+        "seats": {
+          "$pid": {
+            ".validate": "$pid.matches(/^[A-Z2-9]{10}$/) && newData.hasChildren(['n', 'i', 'on', 't'])",
+            "n": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+            },
+            "i": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100"
+            },
+            "on": {
+              ".validate": "newData.isBoolean()"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "answers": {
+          "$pid": {
+            ".validate": "$pid.matches(/^[A-Z2-9]{10}$/) && newData.hasChildren(['k', 'v'])",
+            "k": {
+              ".validate": "newData.isString() && newData.val().length < 40"
+            },
+            "v": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "photos": {
+          "$pid": {
+            ".validate": "$pid.matches(/^[A-Z2-9]{10}$/) && newData.isString() && newData.val().length < 400000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+          }
+        },
+        "cmd": {
+          ".validate": "newData.hasChildren(['k', 'd', 'by'])",
+          "$field": {
+            ".validate": "newData.isString() && newData.val().length < 60"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

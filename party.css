@@ -1,0 +1,23 @@
+/* Общее для телевизора и телефонов: шрифты, цвета, кнопки */
+@font-face { font-family: Dela; src: url(dela-cyr.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+@font-face { font-family: Dela; src: url(dela-lat.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; font-display: swap; }
+@font-face { font-family: Rubik; src: url(rubik-cyr.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; font-display: swap; }
+@font-face { font-family: Rubik; src: url(rubik-lat.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212; font-display: swap; }
+:root {
+  --orange: #ff8c1a; --pine: #0d5c46; --berry: #d81b60; --snow: #ffffff; --ink: #1c2321; --sun: #ffd23f;
+  --field: var(--orange); --on-field: var(--ink);
+}
+[data-game="photo"] { --field: var(--pine); --on-field: #fff; }
+[data-game="know"] { --field: var(--berry); --on-field: #fff; }
+[data-game="mime"] { --field: #22b8c6; --on-field: var(--ink); }
+[data-game="wrote"] { --field: #5a34b8; --on-field: #fff; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--field); color: var(--on-field); font-family: Rubik, system-ui, sans-serif; transition: background-color .4s; }
+h1, h2, .dela { font-family: Dela, Rubik, system-ui, sans-serif; font-weight: 400; margin: 0; line-height: 1.12; overflow-wrap: anywhere; text-wrap: balance; }
+p { margin: 0; }
+button { font: inherit; cursor: pointer; border: 0; touch-action: manipulation; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
+.face { display: block; width: 100%; height: auto; overflow: visible; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

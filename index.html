@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff8c1a">
+<title>Мандариновый переполох</title>
+<link rel="stylesheet" href="party.css">
+<style>
+  body { min-height: 100dvh; display: flex; flex-direction: column; font-size: 18px; line-height: 1.4; padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  header, main, #remote { width: 100%; max-width: 480px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; }
+  #me { display: flex; align-items: center; gap: 8px; background: none; color: inherit; font-weight: 700; padding: 0; min-height: 48px; text-align: left; overflow-wrap: anywhere; }
+  #me span { width: 42px; flex: none; } #me small { font-weight: 500; font-size: 14px; text-decoration: underline; }
+  .fruit { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+  #score { white-space: nowrap; font-size: 20px; }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 14px 0; }
+  h1 { font-size: clamp(26px, 7.6vw, 34px); text-align: center; }
+  main p { text-align: center; }
+  .pic { width: 150px; margin: 0 auto; }
+  .big { font: 400 52px/1 Dela, sans-serif; text-align: center; }
+  .stack { display: grid; gap: 10px; }
+  .choice { background: #fff; color: var(--ink); border-radius: 20px; min-height: 62px; padding: 8px 16px; font-weight: 700; font-size: 19px; display: flex; align-items: center; gap: 12px; text-align: left; overflow-wrap: anywhere; }
+  .choice span { width: 44px; flex: none; }
+  .choice[aria-pressed="true"] { background: var(--sun); box-shadow: 0 0 0 4px var(--ink); }
+  .pair { grid-template-columns: 1fr 1fr; } .pair .choice { font-size: 17px; padding: 8px 10px; gap: 8px; } .pair .choice span { width: 38px; }
+  .btn { background: var(--ink); color: #fff; border-radius: 99px; min-height: 60px; padding: 12px 24px; font-weight: 700; font-size: 20px; width: 100%; }
+  .btn.light { background: #fff; color: var(--ink); }
+  .word { font-size: clamp(34px, 11vw, 48px); background: #fff; color: var(--ink); border-radius: 24px; padding: 18px 14px; }
+  textarea { width: 100%; font: 600 20px/1.35 Rubik, sans-serif; padding: 14px 16px; border: 0; border-radius: 20px; background: #fff; color: var(--ink); resize: none; }
+  #remote .stack { gap: 8px; } #remote .btn { min-height: 52px; font-size: 18px; padding: 8px 18px; }
+  .link { background: none; color: inherit; text-decoration: underline; min-height: 44px; }
+  input[type="text"] { width: 100%; font: 700 24px/1.2 Rubik, sans-serif; text-align: center; padding: 15px; border: 0; border-radius: 20px; background: #fff; color: var(--ink); }
+  #code { font: 400 34px/1 Dela, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+  .faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; background: #fff; border-radius: 24px; padding: 10px; }
+  .faces button { background: none; border-radius: 16px; padding: 6px 3px 3px; } .faces button[aria-pressed="true"] { background: var(--sun); }
+  .snap { display: flex; align-items: center; gap: 12px; background: #fff; color: var(--ink); border-radius: 20px; padding: 10px 14px; font-weight: 600; cursor: pointer; min-height: 62px; font-size: 17px; line-height: 1.25; }
+  .snap img { width: 54px; height: 54px; object-fit: cover; border-radius: 12px; flex: none; }
+  .snap input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .snap:focus-within { outline: 4px solid var(--sun); outline-offset: 3px; }
+  .hint { font-size: 15px; } .err { background: #fff; color: #b3123f; border-radius: 14px; padding: 10px; font-weight: 600; }
+  #remote { background: rgba(0,0,0,.16); border-radius: 24px; padding: 12px; }
+  #remote p { font-size: 14px; font-weight: 600; margin-bottom: 8px; text-align: center; }
+  #offline { position: fixed; inset: auto 0 0; background: var(--ink); color: #fff; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); text-align: center; font-weight: 600; }
+  main.fresh > * { animation: in .3s ease-out both; } @keyframes in { from { opacity: 0; transform: translateY(10px); } }
+</style>
+</head>
+<body>
+<header hidden><button id="me" type="button"></button><div id="score"></div></header>
+<main id="app" aria-live="polite"><p>Подключаемся…</p></main>
+<div id="remote" hidden></div>
+<div id="offline" hidden>Нет связи, пробуем снова…</div>
+
+<script src="config.js"></script>
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-database-compat.js"></script>
+<script src="party.js"></script>
+<script>
+(() => {
+  'use strict';
+  const { face, store, FRUIT, FACES } = Party;
+  const $ = id => document.getElementById(id);
+  const app = $('app');
+
+  let code = '', room = null, pub = null, loaded = false, online = false;
+  let seats = {}, answer = null, editing = false, error = '', shown = '', lastScreen = '', sentPhoto = false, busy = false;
+  let id = store.get('id');
+  if (!/^[A-Z2-9]{10}$/.test(id || '')) { id = Party.newId(); store.set('id', id); }
+  const profile = { name: store.get('name') || '', face: Number(store.get('face') ?? Math.floor(Math.random() * FACES)) % FACES, photo: '' };
+
+  // Текст игроков попадает на страницу только через textContent; html — только наши рисунки
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'text') node.textContent = v;
+      else if (k === 'art') node.innerHTML = v;
+      else if (k === 'class') node.className = v;
+      else if (k === 'pressed') node.setAttribute('aria-pressed', String(v));
+      else if (k === 'label') node.setAttribute('aria-label', v);
+      else node[k] = v;
+    }
+    node.append(...children.filter(Boolean));
+    return node;
+  }
+  const show = (...nodes) => app.replaceChildren(...nodes.filter(Boolean));
+  const player = pid => pub?.players.find(p => p.id === pid);
+  const joined = () => Boolean(seats[id]);
+
+  /* ---------- Комната ---------- */
+  function enter(next) {
+    if (room) ['pub', 'seats', 'answers/' + id].forEach(n => room.child(n).off());
+    code = next; room = null; pub = null; loaded = false; seats = {}; answer = null; editing = false; error = '';
+    if (!Party.ready() || !Party.isCode(code)) { render(); return; }
+    room = Party.room(code);
+    room.child('pub').on('value', snap => { loaded = true; try { pub = JSON.parse(snap.val()); } catch { pub = null; } render(); }, () => { loaded = true; pub = null; render(); });
+    room.child('seats').on('value', snap => {
+      const was = joined();
+      seats = {};
+      snap.forEach(c => { seats[c.key] = c.val(); });
+      if (!was && joined()) { markOnline(); keepAwake(); }
+      render();
+    });
+    room.child('answers/' + id).on('value', snap => { answer = snap.val(); render(); });
+  }
+
+  function markOnline() {
+    if (!room || !online || !joined()) return;
+    const on = room.child(`seats/${id}/on`);
+    on.onDisconnect().set(false);
+    on.set(true).catch(() => {});
+  }
+
+  async function saveProfile() {
+    const name = profile.name.trim().slice(0, 16);
+    if (!name) return fail('Как тебя зовут?');
+    const twin = Object.entries(seats).find(([sid, s]) => sid !== id && s.n?.trim().toLowerCase() === name.toLowerCase());
+    if (twin) {
+      if (twin[1].on || joined()) return fail('Такое имя уже есть. Добавь букву или прозвище.');
+      // то же имя, но телефон отключился: это вернулся тот же человек
+      room.child('answers/' + id).off();
+      id = twin[0]; store.set('id', id);
+      room.child('answers/' + id).on('value', snap => { answer = snap.val(); render(); });
+    } else if (!joined() && pub.players.length >= 12) return fail('Мест больше нет: за столом уже 12 человек.');
+    store.set('name', name); store.set('face', String(profile.face));
+    busy = true; error = ''; render(true);
+    try {
+      await room.child('seats/' + id).set({ n: name, i: profile.face, on: true, t: seats[id]?.t || Date.now() });
+      if (profile.photo) { await room.child('photos/' + id).set(profile.photo); sentPhoto = true; profile.photo = ''; }
+      editing = false;
+    } catch { error = 'Не получилось отправить. Проверь интернет и попробуй ещё раз.'; }
+    busy = false; render(true);
+  }
+  function fail(text) { error = text; render(true); }
+
+  // Уменьшаем фото, чтобы оно быстро долетело до телевизора
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      let side = 1200, out;
+      do {
+        const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', .8); side = Math.round(side * .8);
+      } while (out.length > 330000 && side > 200);
+      return out;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  /* ---------- Экраны ---------- */
+  function codeScreen() {
+    const input = el('input', { type: 'text', id: 'code', maxLength: 5, autocomplete: 'off', placeholder: 'КОД', label: 'Код с телевизора' });
+    const form = el('form', { class: 'stack' }, input, el('button', { class: 'btn', text: 'Зайти' }));
+    form.onsubmit = e => { e.preventDefault(); const c = input.value.trim().toUpperCase(); if (!Party.isCode(c)) return input.focus(); location.hash === '#' + c ? enter(c) : location.hash = c; };
+    show(el('div', { class: 'pic', art: face(0) }), el('h1', { text: 'Мандариновый переполох' }), el('p', { text: code && loaded ? 'Такой игры нет. Проверь код на телевизоре.' : 'Введи код с телевизора' }), form);
+  }
+
+  function profileScreen() {
+    const input = el('input', { type: 'text', id: 'name', maxLength: 16, autocomplete: 'off', placeholder: 'Твоё имя', value: profile.name, label: 'Твоё имя', oninput: e => { profile.name = e.target.value; } });
+    const faces = el('div', { class: 'faces' }, ...Array.from({ length: FACES }, (_, i) => el('button', { type: 'button', art: face(i), label: `Фрукт ${i + 1}`, pressed: i === profile.face, onclick: () => { profile.face = i; [...faces.children].forEach((b, j) => b.setAttribute('aria-pressed', String(i === j))); } })));
+    const has = player(id)?.p || sentPhoto;
+    const file = el('input', { type: 'file', accept: 'image/*', id: 'photo', onchange: async () => {
+      if (!file.files[0]) return;
+      try { profile.photo = await shrink(file.files[0]); error = ''; } catch { error = 'Это фото не открылось. Попробуй другое или сделай его скриншот.'; }
+      render(true);
+    } });
+    const snap = el('label', { class: 'snap' }, file, profile.photo && el('img', { src: profile.photo, alt: 'Твоё фото' }), el('span', { text: profile.photo ? 'Отличное фото! Нажми, чтобы поменять' : has ? 'Фото уже в игре. Нажми, чтобы заменить' : 'Добавь смешное или детское фото. Покажем его только в игре' }));
+    const form = el('form', { class: 'stack' }, input, faces, snap, error && el('p', { class: 'err', text: error }), el('button', { class: 'btn', text: busy ? 'Отправляем…' : editing ? 'Сохранить' : 'Я в игре!', disabled: busy }));
+    form.onsubmit = e => { e.preventDefault(); profile.name = input.value; saveProfile(); };
+    show(el('h1', { text: editing ? 'Поменять себя' : 'Кто ты сегодня?' }), form, editing && el('button', { class: 'link', text: 'Отмена', onclick: () => { editing = false; error = ''; profile.photo = ''; render(true); } }));
+  }
+
+  function wait(title, text) { show(el('div', { class: 'pic', art: face(player(id)?.i ?? 0) }), el('h1', { text: title }), text && el('p', { text })); }
+
+  function send(v) {
+    const lock = pub.game === 'photo';
+    if (lock && answer?.k === pub.key) return;
+    answer = { k: pub.key, v }; // сразу показываем выбор, не дожидаясь базы
+    navigator.vibrate?.(30);
+    room.child('answers/' + id).set(answer).catch(() => { answer = null; render(true); });
+    render(true);
+  }
+
+  function questionScreen() {
+    const mine = answer?.k === pub.key ? answer.v : null;
+    const hero = pub.hero === id, lock = pub.game === 'photo' && mine !== null;
+    const people = pub.players, options = pub.game === 'know' ? pub.options.map((label, i) => ({ v: String(i), label })) : people.map(p => ({ v: p.id, label: p.n, art: face(p.i) }));
+    const title = pub.game === 'wrote' ? 'Кто это написал?' : pub.game === 'know' ? (hero ? 'Отвечай честно!' : `Что ответит ${player(pub.hero)?.n}?`) : pub.title;
+    show(
+      el('h1', { text: title }),
+      ['know', 'wrote'].includes(pub.game) && el('p', { text: pub.game === 'wrote' ? `«${pub.title}»` : pub.title }),
+      el('div', { class: 'stack' + (options.length > 5 ? ' pair' : '') }, ...options.map(o => el('button', { class: 'choice', type: 'button', pressed: mine === o.v, disabled: lock && mine !== o.v, onclick: () => send(o.v) }, o.art && el('span', { art: o.art }), el('b', { text: o.label })))),
+      el('p', { class: 'hint', text: mine === null ? (pub.game === 'photo' ? 'Чем быстрее, тем больше мандаринов' : pub.game === 'wrote' ? 'Твой ответ? Выбери кого угодно и не подавай виду' : 'Никто не увидит ответ до раскрытия') : lock ? 'Принято! Менять уже нельзя' : 'Принято! Можно передумать, пока не раскрыли' })
+    );
+  }
+
+  let text = { key: '', value: '' };
+  function writeScreen() {
+    if (text.key !== pub.key) text = { key: pub.key, value: '' };
+    const sent = answer?.k === pub.key;
+    const area = el('textarea', { id: 'text', maxLength: 100, rows: 3, placeholder: 'Твой ответ', value: text.value, label: pub.title, oninput: e => { text.value = e.target.value; } });
+    const form = el('form', { class: 'stack' }, area, el('button', { class: 'btn', text: sent ? 'Изменить ответ' : 'Отправить' }));
+    form.onsubmit = e => { e.preventDefault(); const v = area.value.trim(); if (v) send(v); else area.focus(); };
+    show(el('h1', { text: pub.title }), form, el('p', { class: 'hint', text: sent ? '✓ Отправлено! Ждём остальных' : 'Ответ покажут без имени. Пиши так, чтобы не узнали!' }));
+  }
+
+  function stagePress(d, k) { navigator.vibrate?.(40); room.child('cmd').set({ k, d, by: id }).catch(() => {}); }
+  function stageScreen() {
+    const hero = player(pub.hero)?.n || '';
+    if (pub.hero !== id) return wait(pub.phase === 'ready' ? `${hero}, на сцену!` : 'Угадывай вслух!', pub.phase === 'ready' ? 'Приготовься угадывать' : `Показывает ${hero}. Кричи громче всех!`);
+    if (pub.phase === 'ready') return show(el('div', { class: 'pic', art: face(player(id).i) }), el('h1', { text: 'Твой выход!' }), el('p', { text: 'Встань перед всеми. Слова увидишь только ты, показывай без звуков.' }), el('button', { class: 'btn', type: 'button', text: 'Начать показывать', onclick: () => stagePress('go', pub.screen) }));
+    const key = `${pub.screen}:${pub.at}`;
+    show(
+      el('p', { text: 'Показывай:' }), el('h1', { class: 'word', text: pub.word }), el('p', { class: 'hint', text: 'Кто угадал? Нажми на имя, появится новое слово' }),
+      el('div', { class: 'stack pair' }, ...pub.players.filter(p => p.id !== id).map(p => el('button', { class: 'choice', type: 'button', onclick: () => stagePress('hit:' + p.id, key) }, el('span', { art: face(p.i) }), el('b', { text: p.n })))),
+      el('button', { class: 'link', type: 'button', text: 'Пропустить слово', onclick: () => stagePress('skip', key) })
+    );
+  }
+
+  function resultScreen() {
+    const d = pub.result?.d?.[id] || 0;
+    show(el('div', { class: 'pic', art: face(player(id)?.i ?? 0) }), el('div', { class: 'big', art: d ? `+${d} ${FRUIT}` : 'Мимо' }), el('h1', { text: pub.result?.text || '' }), el('p', { text: d ? 'Так держать!' : 'В следующий раз повезёт' }));
+  }
+
+  function remote() {
+    const box = $('remote'), mine = pub && joined() && pub.host === id && !editing;
+    // тому, кто на сцене, нужны только слова
+    const onStage = pub && pub.game === 'mime' && pub.hero === id && ['ready', 'q'].includes(pub.phase);
+    box.hidden = !mine || onStage;
+    if (box.hidden) return;
+    const press = d => () => { room.child('cmd').set({ k: pub.screen, d, by: id }).catch(() => {}); };
+    const label = { lobby: 'Все на месте, начинаем!', intro: 'Поехали!', ready: 'Начинаем!', q: pub.write ? 'Хватит писать' : pub.game === 'mime' ? 'Закончить раньше' : 'Показать ответ сейчас', reveal: pub.last ? 'К счёту' : 'Дальше', scores: 'В меню игр', final: 'Играть ещё' }[pub.phase];
+    const buttons = [];
+    if (pub.phase === 'menu') {
+      for (const [g, t] of [['who', 'Кто из нас?'], ['photo', 'Чьё это фото?'], ['know', 'Насколько ты меня знаешь?'], ['mime', 'Крокодил'], ['wrote', 'Кто это написал?']]) buttons.push(el('button', { class: 'btn light', type: 'button', text: t, disabled: !pub.enough || (g === 'photo' && !pub.canPhoto), onclick: press(g) }));
+      if (pub.played.length) buttons.push(el('button', { class: 'btn', type: 'button', text: 'Подвести итоги', onclick: press('final') }));
+    } else buttons.push(el('button', { class: 'btn' + (pub.phase === 'q' ? ' light' : ''), type: 'button', text: pub.phase === 'lobby' && !pub.enough ? 'Нужно хотя бы трое' : label, disabled: pub.phase === 'lobby' && !pub.enough, onclick: press('next') }));
+    box.replaceChildren(el('p', { text: 'Пульт у тебя' }), el('div', { class: 'stack' }, ...buttons));
+  }
+
+  function render(force = false) {
+    const me = joined() ? player(id) : null;
+    const typing = Boolean(pub) && (editing || !joined());
+    const writing = !typing && pub?.phase === 'q' && pub.write;
+    const view = typing ? `profile ${code} ${editing}` : writing ? `write ${pub.key} ${answer?.k === pub.key} ${pub.host === id}` : JSON.stringify([code, loaded, pub, joined(), answer]);
+    if (!force && view === shown) return;
+    shown = view;
+    const screen = [code, loaded, typing, pub?.screen, Boolean(me)].join('|');
+    app.classList.toggle('fresh', screen !== lastScreen); lastScreen = screen;
+
+    document.body.dataset.game = pub && !typing && ['intro', 'ready', 'q', 'reveal', 'scores'].includes(pub.phase) ? pub.game : '';
+    document.querySelector('header').hidden = !me || editing;
+    if (me) {
+      $('me').replaceChildren(el('span', { art: face(me.i) }), el('div', {}, el('div', { text: me.n }), el('small', { text: me.p ? 'изменить' : 'добавить фото' })));
+      $('score').innerHTML = `${Number(me.s) || 0} ${FRUIT}`;
+    }
+    if (!Party.ready()) wait('Игра ещё настраивается');
+    else if (!Party.isCode(code) || (loaded && !pub)) codeScreen();
+    else if (!loaded) show(el('p', { text: 'Подключаемся…' }));
+    else if (typing) profileScreen();
+    else if (!me) wait('Секунду…', 'Телевизор тебя уже видит');
+    else if (pub.game === 'mime' && ['ready', 'q'].includes(pub.phase)) stageScreen();
+    else if (writing) writeScreen();
+    else if (pub.phase === 'q') questionScreen();
+    else if (pub.phase === 'reveal') resultScreen();
+    else if (pub.phase === 'lobby') wait('Ты в игре!', me.p ? 'Ждём остальных. Смотри на телевизор.' : 'Ждём остальных. Можно пока добавить фото: нажми на своё имя.');
+    else if (pub.phase === 'final') { const place = 1 + pub.players.filter(p => p.s > me.s).length; wait(place === 1 ? 'Победа!' : `Место: ${place}`, 'С наступающим!'); }
+    else wait('Смотри на телевизор', pub.phase === 'intro' ? 'Сейчас начнём' : '');
+    remote();
+  }
+
+  $('me').onclick = () => { const me = player(id); if (!me) return; profile.name = me.n; profile.face = me.i; editing = true; render(true); };
+
+  async function keepAwake() { try { if (document.visibilityState === 'visible') await navigator.wakeLock?.request('screen'); } catch { /* не поддерживается */ } }
+  document.addEventListener('visibilitychange', () => { if (joined()) keepAwake(); });
+
+  let offTimer = 0;
+  if (Party.ready()) Party.onConnection(v => { online = v; clearTimeout(offTimer); if (v) { $('offline').hidden = true; markOnline(); } else offTimer = setTimeout(() => { $('offline').hidden = false; }, 4000); });
+  const fromHash = () => location.hash.slice(1).toUpperCase();
+  addEventListener('hashchange', () => enter(fromHash()));
+  enter(fromHash());
+})();
+</script>
+</body>
+</html>

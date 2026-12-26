@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Мандариновый переполох</title>
+<link rel="stylesheet" href="party.css">
+<style>
+  :root { --u: clamp(6px, min(1vw, 1.78vh), 24px); }
+  body { height: 100dvh; min-height: 560px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow-x: clip; font-size: calc(var(--u) * 1.9); }
+  #garland { display: block; width: 100%; height: calc(var(--u) * 5.6); }
+  #garland circle { animation: blink 2.4s infinite; }
+  #garland circle:nth-of-type(3n) { animation-delay: .8s; } #garland circle:nth-of-type(3n+1) { animation-delay: 1.6s; }
+  @keyframes blink { 50% { opacity: .35; } }
+  main { display: grid; padding: 0 calc(var(--u) * 5); }
+  main > section { align-self: center; justify-self: stretch; }
+  .fruit { width: 1.05em; height: 1.05em; vertical-align: -.16em; }
+  .btn { background: var(--ink); color: #fff; font-weight: 700; border-radius: 99px; padding: .65em 1.5em; min-height: 44px; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.light { background: #fff; color: var(--ink); }
+  .btn.ghost { background: transparent; color: inherit; border: 3px solid currentColor; }
+
+  /* нижняя полоса: игроки и пульт */
+  footer { position: relative; z-index: 1; display: flex; align-items: center; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 1) calc(var(--u) * 3) calc(var(--u) * 1.4); background: rgba(0,0,0,.14); min-height: calc(var(--u) * 9); }
+  #strip { flex: 1; display: flex; gap: calc(var(--u) * 1.2); justify-content: center; }
+  .chip { width: calc(var(--u) * 8.4); text-align: center; position: relative; line-height: 1.15; }
+  .chip .pic { width: calc(var(--u) * 4.4); margin: 0 auto; }
+  .chip b { display: block; font-size: calc(var(--u) * 1.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip span { font-size: calc(var(--u) * 1.35); font-weight: 700; }
+  .chip.off { opacity: .45; }
+  .chip.done::after { content: '✓'; position: absolute; top: -.2em; right: 18%; width: 1.5em; height: 1.5em; line-height: 1.5em; border-radius: 50%; background: #fff; color: var(--pine); font-weight: 900; }
+  .controls { display: flex; gap: calc(var(--u) * 1); align-items: center; flex: none; font-size: calc(var(--u) * 1.6); }
+  .code { flex: none; font-size: calc(var(--u) * 1.4); line-height: 1.2; }
+  .code b { display: block; font: 400 calc(var(--u) * 2.4)/1 Dela, sans-serif; letter-spacing: .06em; }
+
+  /* старт и лобби */
+  .hello { display: grid; grid-template-columns: 1.05fr .95fr; gap: calc(var(--u) * 4); align-items: center; }
+  .hello h1 { font-size: calc(var(--u) * 4.5); }
+  .hello p { font-size: calc(var(--u) * 2.3); margin: calc(var(--u) * 2) 0 calc(var(--u) * 3); max-width: 26em; line-height: 1.4; }
+  .hero-pic { width: min(100%, calc(var(--u) * 36)); margin: 0 auto; }
+  .hero-pic svg { animation: sway 3.6s ease-in-out infinite; transform-origin: 50% 95%; }
+  @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  .lobby { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 5); align-items: center; }
+  .qr { background: #fff; color: var(--ink); border-radius: calc(var(--u) * 2.4); padding: calc(var(--u) * 2); text-align: center; }
+  .qr img { display: block; width: calc(var(--u) * 24); height: calc(var(--u) * 24); image-rendering: pixelated; }
+  .qr .dela { font-size: calc(var(--u) * 4.2); letter-spacing: .06em; }
+  .qr small { font-size: calc(var(--u) * 1.35); }
+  .lobby h1 { font-size: calc(var(--u) * 3.4); margin-bottom: .35em; }
+  .crowd { display: grid; grid-template-columns: repeat(6, 1fr); gap: calc(var(--u) * 1.2); margin-top: calc(var(--u) * 2); min-height: calc(var(--u) * 21); align-content: start; }
+  .guest { text-align: center; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; background: none; color: inherit; padding: 0; }
+  .guest div { width: calc(var(--u) * 5.8); margin: 0 auto; }
+  .guest b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .guest small { font-size: calc(var(--u) * 1.3); }
+  @keyframes pop { from { transform: scale(0) rotate(-20deg); } }
+
+  /* меню */
+  .menu h1 { font-size: calc(var(--u) * 4); text-align: center; margin-bottom: calc(var(--u) * 2); }
+  .games { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 1.4); margin: 0 calc(var(--u) * -2.6); }
+  .game { background: var(--field); color: var(--on-field); border-radius: calc(var(--u) * 2.6); padding: calc(var(--u) * 1.6); text-align: left; display: flex; flex-direction: column; gap: calc(var(--u) * .9); min-height: calc(var(--u) * 29); font-size: calc(var(--u) * 1.55); transition: transform .15s; }
+  .game:not(:disabled):hover { transform: translateY(-6px) rotate(-.6deg); }
+  .game h2 { font-size: calc(var(--u) * 2.05); }
+  .game .pic { width: calc(var(--u) * 8); margin-top: auto; align-self: end; }
+  .game p { line-height: 1.35; }
+  .menu [data-game="who"] { --field: #fff; --on-field: var(--ink); }
+
+  /* раунды */
+  .intro { text-align: center; }
+  .intro h1 { font-size: calc(var(--u) * 5.6); }
+  .intro p { font-size: calc(var(--u) * 2.2); line-height: 1.4; max-width: 34em; margin: calc(var(--u) * 1.8) auto 0; text-wrap: balance; }
+  .intro .pic { width: calc(var(--u) * 11); margin: 0 auto calc(var(--u) * 1); }
+  .round { text-align: center; }
+  .kicker { font-weight: 700; font-size: calc(var(--u) * 2.1); margin-bottom: calc(var(--u) * 1.4); }
+  .round h1 { font-size: calc(var(--u) * 6.2); max-width: 17em; margin: 0 auto; }
+  .round h1.small { font-size: calc(var(--u) * 2.7); max-width: none; } .round h1.answer { font-size: calc(var(--u) * 5); margin-top: .3em; }
+  .timer { height: calc(var(--u) * 1); background: rgba(0,0,0,.2); border-radius: 99px; overflow: hidden; width: min(100%, calc(var(--u) * 60)); margin: calc(var(--u) * 2) auto 0; }
+  .timer i { display: block; height: 100%; background: var(--sun); transform-origin: left; animation: drain linear both; }
+  @keyframes drain { to { transform: scaleX(0); } }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1.4); max-width: calc(var(--u) * 78); margin: calc(var(--u) * 2) auto 0; }
+  .option { background: #fff; color: var(--ink); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1) calc(var(--u) * 2); font-weight: 700; font-size: calc(var(--u) * 2.2); display: flex; align-items: center; justify-content: space-between; gap: .6em; text-align: left; min-height: calc(var(--u) * 6.4); }
+  .option.dim { opacity: .4; }
+  .option.right { background: var(--sun); }
+  .minis { display: flex; } .minis span { width: calc(var(--u) * 3); margin-left: calc(var(--u) * -.7); }
+  .portrait { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 2); align-items: center; justify-content: center; max-width: calc(var(--u) * 78); margin: 0 auto; text-align: left; }
+  .portrait .pic { width: calc(var(--u) * 9); }
+  .photo { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; background: #fff; padding: calc(var(--u) * 1.1) calc(var(--u) * 1.1) calc(var(--u) * 4.4); transform: rotate(-1.5deg); box-shadow: 0 calc(var(--u) * 1) 0 rgba(0,0,0,.2); }
+  .photo div { overflow: hidden; }
+  .photo img { display: block; max-width: calc(var(--u) * 62); height: calc(var(--u) * 26); object-fit: contain; background: #e8ece9; min-width: calc(var(--u) * 24); }
+  .photo.blur img { animation: focus linear both; }
+  @keyframes focus { from { filter: blur(calc(var(--u) * 3.4)); } 85%, to { filter: blur(0); } }
+  .photo figcaption { position: absolute; inset: auto 0 calc(var(--u) * 1); text-align: center; color: var(--ink); font: 400 calc(var(--u) * 2.5)/1.1 Dela, sans-serif; }
+  figure { margin: 0; }
+  blockquote { background: #fff; color: var(--ink); border-radius: calc(var(--u) * 2.4); margin: 0 auto; padding: calc(var(--u) * 2.4) calc(var(--u) * 3.4); font: 400 calc(var(--u) * 3.6)/1.2 Dela, sans-serif; max-width: calc(var(--u) * 76); overflow-wrap: anywhere; text-wrap: balance; transform: rotate(-1deg); }
+  blockquote.small { font-size: calc(var(--u) * 2.4); padding: calc(var(--u) * 1.4) calc(var(--u) * 2.4); }
+  .author { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 2); margin-top: calc(var(--u) * 1.6); } .author .pic { width: calc(var(--u) * 10); } .author h1 { margin: 0; font-size: calc(var(--u) * 5); }
+  .hits { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * .8); margin-top: calc(var(--u) * 1.6); min-height: calc(var(--u) * 3.6); } .hits span { background: #fff; color: var(--ink); border-radius: 99px; padding: .3em .9em; font-weight: 700; font-size: calc(var(--u) * 1.6); } .hits i { font-style: normal; font-weight: 500; opacity: .75; }
+  .note { font-size: calc(var(--u) * 2); font-weight: 600; margin-top: calc(var(--u) * 1.8); }
+  .bars { --f: calc(var(--u) * 4.2); display: grid; gap: calc(var(--u) * .7); max-width: calc(var(--u) * 76); margin: calc(var(--u) * 1.8) auto 0; }
+  .bar { display: grid; grid-template-columns: var(--f) calc(var(--u) * 15) 1fr; gap: calc(var(--u) * 1.2); align-items: center; text-align: left; font-weight: 700; }
+  .bar .fill { background: #fff; color: var(--ink); border-radius: 99px; min-width: calc(var(--u) * 5); height: calc(var(--f) * .88); padding: 0 .5em 0 .9em; display: flex; justify-content: space-between; align-items: center; gap: .5em; animation: grow .6s ease-out both; transform-origin: left; }
+  .bar.top .fill { background: var(--sun); }
+  @keyframes grow { from { transform: scaleX(.1); } }
+  .scores { max-width: calc(var(--u) * 80); width: 100%; justify-self: center !important; }
+  .scores h1 { font-size: calc(var(--u) * 4); text-align: center; }
+  .final { text-align: center; }
+  .final h1 { font-size: calc(var(--u) * 4.2); }
+  .podium { display: flex; justify-content: center; align-items: end; gap: calc(var(--u) * 1.6); margin-top: calc(var(--u) * 1); }
+  .step { width: calc(var(--u) * 19); }
+  .step .pic { width: calc(var(--u) * 8); margin: 0 auto; }
+  .step.first .pic { width: calc(var(--u) * 11); animation: sway 1.6s ease-in-out infinite; transform-origin: 50% 95%; }
+  .step .block { background: #fff; color: var(--ink); border-radius: calc(var(--u) * 1.6) calc(var(--u) * 1.6) 0 0; padding: calc(var(--u) * 1.2) calc(var(--u) * .8); font-weight: 700; }
+  .step .block b { display: block; font: 400 calc(var(--u) * 2.4)/1.15 Dela, sans-serif; overflow-wrap: anywhere; }
+  .awards { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: calc(var(--u) * 1.2); font-size: calc(var(--u) * 1.5); line-height: 1.3; background: #fff; color: var(--ink); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4) calc(var(--u) * 2); text-align: left; }
+  .awards b { display: block; }
+
+  dialog { border: 0; border-radius: 26px; padding: 26px; width: min(720px, 94vw); max-height: 92dvh; color: var(--ink); font-size: 17px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { font-size: 28px; margin-bottom: 14px; }
+  dialog h3 { font-size: 18px; margin: 18px 0 8px; }
+  dialog textarea { width: 100%; font: inherit; font-size: 16px; padding: 12px; border: 2px solid #c9d2cd; border-radius: 14px; resize: vertical; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg button { background: #e8ece9; border-radius: 99px; padding: 10px 18px; font-weight: 600; min-height: 44px; }
+  .seg button[aria-pressed="true"] { background: var(--orange); }
+  .person { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 10px; align-items: center; padding: 6px 0; }
+  .person button { background: #e8ece9; border-radius: 99px; padding: 8px 14px; min-height: 44px; font-weight: 600; }
+  .person button[aria-pressed="true"] { background: var(--sun); }
+  .foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-top: 22px; }
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #offline { position: fixed; top: 0; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 22px; border-radius: 0 0 16px 16px; font-size: 18px; font-weight: 600; }
+  @media (max-width: 760px) { body { height: auto; min-height: 100dvh; font-size: 16px; } .hello, .lobby, .games { grid-template-columns: 1fr; } footer { flex-wrap: wrap; } #strip { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<svg id="garland" viewBox="0 0 1600 90" preserveAspectRatio="none" aria-hidden="true"></svg>
+<main id="stage" aria-live="polite"></main>
+<footer id="footer" hidden>
+  <div class="code">код<b id="code"></b></div>
+  <div id="strip"></div>
+  <div class="controls">
+    <button class="btn ghost" id="settings-btn" type="button">Настройки</button>
+    <button class="btn" id="next" type="button">Дальше</button>
+  </div>
+</footer>
+<div id="offline" hidden>Нет интернета, пробуем подключиться…</div>
+<canvas id="confetti"></canvas>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Настройки</h2>
+  <h3>Игроки. У кого пульт, тот листает игру с телефона</h3>
+  <div id="people"></div>
+  <h3>Вопросов в «Кто из нас?»</h3>
+  <div class="seg" data-setting="whoRounds"><button type="button" value="6">6</button><button type="button" value="10">10</button><button type="button" value="15">15</button></div>
+  <h3>«Насколько ты меня знаешь?»: вопросов про каждого</h3>
+  <div class="seg" data-setting="knowRounds"><button type="button" value="1">1</button><button type="button" value="2">2</button></div>
+  <h3>Таймер</h3>
+  <div class="seg" data-setting="timer"><button type="button" value="1">Есть</button><button type="button" value="0">Без спешки</button></div>
+  <h3><label for="own-who">Свои вопросы «Кто из нас?», каждый с новой строки. Они точно попадут в игру</label></h3>
+  <textarea id="own-who" rows="4" placeholder="Кто в тот раз забыл палатку?"></textarea>
+  <div class="foot">
+    <button class="btn ghost" id="end" type="button">Закончить и всё удалить</button>
+    <button class="btn" id="settings-close" type="button">Готово</button>
+  </div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-database-compat.js"></script>
+<script src="qrcode.js"></script>
+<script src="party.js"></script>
+<script src="questions.js"></script>
+<script>
+(() => {
+  'use strict';
+  const { face, escapeHtml: esc, plural, FRUIT, store } = Party;
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const MAX_PLAYERS = 12;
+  const GAMES = {
+    who: { title: 'Кто из нас?', face: 7, seconds: 30, menu: 'Вопрос на экране, все тычут друг в друга. Угадай, кого выберет большинство.', intro: 'Выбирай того, кого выберут остальные. Совпадёшь с большинством, получишь 2 мандарина. За себя голосовать можно!' },
+    photo: { title: 'Чьё это фото?', face: 1, seconds: 24, menu: 'Снимок медленно выходит из тумана. Кто узнает первым?', intro: 'Фото постепенно становится чётким. Отвечай быстро: сначала дают 3 мандарина, потом 2, потом 1. Передумать нельзя! Если на фото ты, выбери кого угодно и не подавай виду.' },
+    know: { title: 'Насколько ты меня знаешь?', face: 2, seconds: 40, menu: 'Один отвечает про себя, остальные угадывают его ответ.', intro: 'Герой раунда честно отвечает про себя, остальные угадывают. Угадаешь, получишь 2 мандарина, а герою достанется по одному за каждого, кто его знает.' },
+    mime: { title: 'Крокодил', face: 3, seconds: 60, menu: 'Минута на сцене: слова на телефоне, показывать без звука. Остальные кричат.', intro: 'Слова увидит только тот, кто на сцене. Показывай без слов и звуков, остальные выкрикивают ответы. За каждое угаданное слово мандарин получают оба: и кто показал, и кто угадал.' },
+    wrote: { title: 'Кто это написал?', face: 8, seconds: 30, menu: 'Анонимные ответы на неудобные вопросы. Угадай, чей это почерк.', intro: 'Все отвечают на один вопрос, а потом угадывают авторов. Угадаешь, получишь 2 мандарина. Автору достанется по одному за каждого, кто ошибся, так что пиши хитро!' }
+  };
+  const fruits = n => `${n} ${plural(n, 'мандарин', 'мандарина', 'мандаринов')}`;
+  const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  /* ---------- Состояние ---------- */
+  const fresh = code => ({ code, phase: 'lobby', game: '', key: Party.newId(), rounds: [], round: -1, players: {}, host: '', played: [], used: { who: [], know: [], mime: [], wrote: [] }, result: null, settings: { whoRounds: 10, knowRounds: 1, timer: 1 }, own: '' });
+  let S = null;
+  let photos = {};       // id → картинка; живут только в этом браузере
+  let seats = {};
+  let answers = {};      // ответы текущего раунда: id → { v, at }
+  let room = null, online = false, published = '', drawn = '', startedAt = 0, timers = [], closing = false, seen = new Set();
+
+  const save = () => { store.set('tv', JSON.stringify(S)); };
+  const savePhotos = () => { if (!store.set('photos', JSON.stringify(photos))) console.warn('Фото не поместились в память браузера'); };
+  const list = () => Object.values(S.players).sort((a, b) => a.t - b.t);
+  const isOn = id => Boolean(seats[id]?.on);
+  const present = () => list().filter(p => isOn(p.id));
+  const ranking = () => list().sort((a, b) => b.score - a.score || a.t - b.t);
+  const current = () => S.rounds[S.round] || null;
+  const validChoice = v => current()?.write ? typeof v === 'string' && v.trim().length > 0 && v.length <= 100 : S.game === 'know' ? /^[0-3]$/.test(v) : Boolean(S.players[v]);
+
+  /* ---------- Комната ---------- */
+  function connect(code) {
+    room = Party.room(code);
+    room.child('seats').on('value', snap => {
+      seats = {};
+      snap.forEach(child => { seats[child.key] = child.val(); });
+      for (const [id, seat] of Object.entries(seats)) {
+        const p = S.players[id];
+        if (p) { p.name = seat.n; p.face = seat.i; }
+        else if (list().length < MAX_PLAYERS) S.players[id] = { id, name: seat.n, face: seat.i, t: seat.t, score: 0, stats: { major: 0, chosen: 0, photo: 0, knows: 0, known: 0, mime: 0, sly: 0 } };
+      }
+      if (!S.players[S.host] || !isOn(S.host)) S.host = present()[0]?.id || S.host;
+      save(); update();
+    }, showDenied);
+    room.child('answers').on('value', snap => {
+      if (S.phase !== 'q' || S.game === 'mime') return;
+      snap.forEach(child => {
+        const a = child.val();
+        if (!S.players[child.key] || a.k !== S.key || !validChoice(a.v)) return;
+        if (S.game === 'photo' && answers[child.key]) return; // первый ответ окончательный
+        if (answers[child.key]?.v !== a.v) answers[child.key] = { v: a.v, at: answers[child.key]?.at ?? Date.now() - startedAt };
+      });
+      update(); checkComplete();
+    });
+    room.child('photos').on('child_added', takePhoto);
+    room.child('photos').on('child_changed', takePhoto);
+    room.child('cmd').on('value', snap => {
+      const c = snap.val();
+      if (c && S.game === 'mime' && current() && c.by === current().hero) stageCommand(c);
+      if (!c || c.by !== S.host || c.k !== screenKey() || seen.has(c.k + c.d)) return;
+      seen.add(c.k + c.d);
+      if (c.d === 'next') next();
+      else if (c.d === 'final') finale();
+      else if (GAMES[c.d] && S.phase === 'menu') startGame(c.d);
+    });
+  }
+  function takePhoto(snap) {
+    const data = snap.val();
+    if (typeof data === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data)) {
+      photos[snap.key] = data;
+      savePhotos();
+    }
+    snap.ref.remove().catch(() => {}); // в базе фото не задерживается
+    update();
+  }
+  function showDenied() { stage.innerHTML = '<section class="intro"><h1>База не пускает</h1><p>Проверьте правила доступа в Firebase.</p></section>'; }
+
+  const screenKey = () => `${S.key}:${S.phase}`;
+
+  function publish() {
+    if (!room) return;
+    const r = current();
+    const pub = {
+      phase: S.phase, game: S.game, key: S.key, screen: screenKey(), host: S.host,
+      players: list().map(p => ({ id: p.id, n: p.name, i: p.face, s: p.score, p: photos[p.id] ? 1 : 0 })),
+      canPhoto: photoPlayers().length >= 2 ? 1 : 0, played: S.played, enough: present().length >= 3 ? 1 : 0
+    };
+    if (r && S.game === 'mime') {
+      pub.hero = r.hero;
+      if (S.phase === 'q') { pub.word = r.words[r.at]; pub.at = r.at; }
+    }
+    if (r && ['q', 'reveal'].includes(S.phase)) {
+      pub.title = r.title; if (r.write) pub.write = 1; pub.last = S.round + 1 === S.rounds.length ? 1 : 0;
+      if (S.game === 'know') { pub.hero = r.hero; pub.options = r.options; }
+    }
+    if (S.phase === 'reveal' && S.result) pub.result = { text: S.result.text, d: S.result.deltas };
+    const text = JSON.stringify(pub);
+    if (text === published) return;
+    published = text;
+    room.child('pub').set(text).catch(() => { published = ''; });
+  }
+
+  /* ---------- Ход игры ---------- */
+  const photoPlayers = () => list().filter(p => photos[p.id]);
+
+  function go(phase) {
+    timers.forEach(clearTimeout); timers = [];
+    S.phase = phase;
+    if (phase !== 'reveal') S.key = Party.newId();
+    save(); update();
+  }
+
+  function takeQuestions(kind, pool, count, id = x => x) {
+    let free = pool.filter(q => !S.used[kind].includes(id(q)));
+    if (free.length < count) { S.used[kind] = []; free = pool; }
+    const own = kind === 'who' ? ownWho().filter(q => free.includes(q)) : [];
+    const picked = [...shuffle(own), ...shuffle(free.filter(q => !own.includes(q)))].slice(0, count);
+    S.used[kind].push(...picked.map(id));
+    return picked;
+  }
+  const ownWho = () => [...new Set(S.own.split('\n').map(q => q.trim().slice(0, 120)).filter(Boolean))];
+
+  // Кнопки того, кто сейчас на сцене в «Крокодиле»
+  function stageCommand(c) {
+    const r = current();
+    if (S.phase === 'ready' && c.d === 'go' && c.k === screenKey()) { nextStep(); return; }
+    const id = c.k + c.d;
+    if (S.phase !== 'q' || c.k !== `${screenKey()}:${r.at}` || seen.has(id)) return;
+    seen.add(id);
+    if (c.d.startsWith('hit:')) {
+      const who = c.d.slice(4);
+      if (!S.players[who] || who === r.hero) return;
+      r.hits.push({ word: r.words[r.at], who });
+      sound('win');
+    } else if (c.d !== 'skip') return;
+    r.at++;
+    if (r.at >= r.words.length) { reveal(); return; }
+    save(); drawHits(); update();
+  }
+
+  function startGame(game) {
+    if (present().length < 3 || (game === 'photo' && photoPlayers().length < 2)) return;
+    S.game = game; S.round = -1; S.result = null;
+    if (game === 'who') S.rounds = shuffle(takeQuestions('who', [...ownWho(), ...QUESTIONS.who], S.settings.whoRounds)).map(title => ({ title }));
+    if (game === 'photo') S.rounds = shuffle(photoPlayers()).map(p => ({ title: 'Кто на фото?', hero: p.id }));
+    if (game === 'know') {
+      const heroes = Array.from({ length: S.settings.knowRounds }, () => shuffle(present())).flat();
+      const questions = takeQuestions('know', QUESTIONS.know, heroes.length, q => q[0]);
+      S.rounds = heroes.map((p, i) => { const [title, ...options] = questions[i % questions.length]; return { title, options, hero: p.id }; });
+    }
+    if (game === 'mime') {
+      const actors = shuffle(present()), words = takeQuestions('mime', QUESTIONS.mime, Math.min(QUESTIONS.mime.length, actors.length * 8));
+      S.rounds = actors.map((p, i) => ({ title: '', hero: p.id, at: 0, hits: [], words: words.filter((_, j) => j % actors.length === i) }));
+    }
+    if (game === 'wrote') {
+      // каждый автор попадёт на экран по одному разу: половина в первом вопросе, половина во втором
+      const authors = shuffle(present()).map(p => p.id), half = Math.ceil(authors.length / 2);
+      S.rounds = takeQuestions('wrote', QUESTIONS.wrote, 2).map((title, i) => ({ title, write: true, authors: i ? authors.slice(half) : authors.slice(0, half) }));
+    }
+    sound('start');
+    go('intro');
+  }
+
+  function nextRound() {
+    S.round++;
+    S.result = null; answers = {};
+    // герой мог уйти домой, такой раунд пропускаем
+    while (['know', 'mime'].includes(S.game) && current() && !isOn(current().hero)) S.round++;
+    if (!current()) {
+      if (!S.played.includes(S.game)) S.played.push(S.game);
+      sound('win'); go('scores'); return;
+    }
+    if (S.game === 'mime') { sound('start'); go('ready'); return; }
+    nextStep();
+  }
+  const seconds = () => current()?.write ? 75 : GAMES[S.game].seconds;
+  const timed = () => S.settings.timer || ['photo', 'mime'].includes(S.game);
+  function nextStep() {
+    startedAt = Date.now(); closing = false;
+    sound('round');
+    go('q');
+    if (timed()) timers.push(setTimeout(reveal, (seconds() + 1) * 1000));
+  }
+
+  function checkComplete() {
+    if (S.phase !== 'q' || S.game === 'mime') return;
+    const waiting = present();
+    if (!closing && waiting.length && waiting.every(p => answers[p.id])) {
+      closing = true; // секунда на то, чтобы увидеть последнюю галочку
+      timers.push(setTimeout(reveal, 900));
+    }
+  }
+
+  function reveal() {
+    if (S.phase !== 'q') return;
+    const r = current(), deltas = {}, give = (id, n) => { deltas[id] = (deltas[id] || 0) + n; };
+    const voters = Object.keys(answers).filter(id => S.players[id]);
+    let text = '';
+    if (r.write) {
+      const texts = r.authors.filter(id => answers[id]).map(id => ({ title: answers[id].v.trim(), prompt: r.title, hero: id }));
+      S.rounds.splice(S.round + 1, 0, ...shuffle(texts));
+      nextRound();
+      return;
+    }
+    if (S.game === 'wrote') {
+      const guessers = voters.filter(id => id !== r.hero), right = guessers.filter(id => answers[id].v === r.hero), fooled = guessers.length - right.length;
+      right.forEach(id => give(id, 2));
+      if (fooled) { give(r.hero, fooled); S.players[r.hero].stats.sly += fooled; }
+      text = `Это ${S.players[r.hero].name}!`;
+      S.result = { right, fooled };
+    }
+    if (S.game === 'mime') {
+      r.hits.forEach(h => { give(h.who, 1); give(r.hero, 1); });
+      S.players[r.hero].stats.mime += r.hits.length;
+      text = r.hits.length ? `Угадано слов: ${r.hits.length}` : 'Это было сложно!';
+      S.result = {};
+    }
+    if (S.game === 'who') {
+      const counts = {};
+      voters.forEach(id => { counts[answers[id].v] = (counts[answers[id].v] || 0) + 1; });
+      const max = Math.max(0, ...Object.values(counts));
+      const top = max >= 2 ? Object.keys(counts).filter(id => counts[id] === max) : [];
+      voters.forEach(id => { if (top.includes(answers[id].v)) { give(id, 2); S.players[id].stats.major++; } });
+      Object.keys(counts).forEach(id => { S.players[id].stats.chosen += counts[id]; });
+      text = top.length ? `Это ${top.map(id => S.players[id].name).join(' и ')}!` : voters.length ? 'Все думают по-разному!' : 'Никто не ответил';
+      S.result = { counts, top };
+    }
+    if (S.game === 'photo') {
+      const third = GAMES.photo.seconds * 1000 / 3;
+      const right = voters.filter(id => id !== r.hero && answers[id].v === r.hero);
+      right.forEach(id => { give(id, Math.max(1, 3 - Math.floor(answers[id].at / third))); S.players[id].stats.photo++; });
+      if (!right.length && voters.length) give(r.hero, 3);
+      text = `Это ${S.players[r.hero].name}!`;
+      S.result = { right };
+    }
+    if (S.game === 'know') {
+      const truth = answers[r.hero]?.v;
+      const right = truth === undefined ? [] : voters.filter(id => id !== r.hero && answers[id].v === truth);
+      right.forEach(id => { give(id, 2); S.players[id].stats.knows++; });
+      if (right.length) { give(r.hero, right.length); S.players[r.hero].stats.known += right.length; }
+      text = truth === undefined ? 'Герой промолчал, раунд не считается' : r.options[truth];
+      S.result = { right, truth: truth ?? null };
+    }
+    for (const [id, n] of Object.entries(deltas)) S.players[id].score += n;
+    Object.assign(S.result, { text, deltas, votes: Object.fromEntries(voters.map(id => [id, answers[id].v])) });
+    sound(Object.keys(deltas).length ? 'win' : 'miss');
+    if (Object.keys(deltas).length) confetti(70);
+    go('reveal');
+  }
+
+  function finale() {
+    if (!S.played.length || !['menu', 'scores'].includes(S.phase)) return;
+    sound('final'); confetti(260); go('final');
+  }
+
+  function next() {
+    if (S.phase === 'lobby') { if (present().length >= 3) { sound('start'); go('menu'); } }
+    else if (S.phase === 'intro' || S.phase === 'reveal') nextRound();
+    else if (S.phase === 'ready') nextStep();
+    else if (S.phase === 'q') reveal();
+    else if (S.phase === 'scores') go('menu');
+    else if (S.phase === 'menu') finale();
+    else if (S.phase === 'final') go('menu');
+  }
+
+  /* ---------- Экран ---------- */
+  function update() {
+    if (!S) return;
+    document.body.dataset.game = ['intro', 'ready', 'q', 'reveal', 'scores'].includes(S.phase) ? S.game : '';
+    if (drawn !== screenKey()) { drawn = screenKey(); draw(); }
+    if (S.phase === 'lobby') drawCrowd();
+    if (S.phase === 'menu') document.querySelectorAll('.game').forEach(b => { b.disabled = !gameReady(b.value); });
+    drawFooter();
+    publish();
+  }
+  const gameReady = g => present().length >= 3 && (g !== 'photo' || photoPlayers().length >= 2);
+
+  const views = {
+    lobby() {
+      const link = playerLink();
+      const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+      return `<section class="lobby"><div class="qr"><img src="${qr.createDataURL(8, 8)}" alt="QR-код для входа"><small>${esc(link.replace(/^https?:\/\//, '').replace(/#.*/, ''))}</small><div class="dela">${esc(S.code)}</div></div>
+        <div><h1>Наводи камеру и заходи!</h1><p>Придумай имя, выбери фрукт и добавь смешное или детское фото.</p><div class="crowd" id="crowd"></div></div></section>`;
+    },
+    menu() {
+      return `<section class="menu"><h1>${S.played.length ? 'Что дальше?' : 'С чего начнём?'}</h1><div class="games">${Object.entries(GAMES).map(([id, g]) => `
+        <button class="game" type="button" value="${id}" data-game="${id}"><h2>${g.title}</h2><p>${id === 'photo' && photoPlayers().length < 2 ? 'Нужно хотя бы два фото. Добавить их можно с телефона, нажав на своё имя.' : g.menu}</p>${S.played.includes(id) ? '<p><b>Уже играли</b></p>' : ''}<div class="pic">${face(g.face)}</div></button>`).join('')}</div></section>`;
+    },
+    intro() {
+      const g = GAMES[S.game];
+      return `<section class="intro"><div class="pic">${face(g.face)}</div><h1>${g.title}</h1><p>${g.intro}</p></section>`;
+    },
+    ready() {
+      const p = S.players[current().hero];
+      return `<section class="intro"><div class="pic">${face(p.face)}</div><h1>${esc(p.name)}, на сцену!</h1><p>Возьми телефон: слова увидишь только ты. Когда приготовишься, нажми «Начать показывать».</p></section>`;
+    },
+    q() {
+      const r = current(), sec = seconds();
+      const step = `<div class="kicker">${S.round + 1} из ${S.rounds.length}</div>`;
+      const bar = timed() ? `<div class="timer"><i style="animation-duration:${sec}s"></i></div>` : '';
+      if (S.game === 'photo') return `<section class="round"><figure class="photo blur"><div><img src="${photos[r.hero] || ''}" alt="Размытое фото" style="animation-duration:${sec}s"></div><figcaption>Кто это?</figcaption></figure>${bar}</section>`;
+      if (S.game === 'mime') return `<section class="round"><div class="intro"><div class="pic">${face(S.players[r.hero].face)}</div></div><h1>${esc(S.players[r.hero].name)} показывает!</h1><p class="note">Кричите ответы вслух</p><div class="hits" id="hits"></div>${bar}</section>`;
+      if (r.write) return `<section class="round"><div class="kicker">Пишем на телефонах</div><h1>${esc(r.title)}</h1><p class="note">Подписи не будет. Но узнать тебя попробуют все!</p>${bar}</section>`;
+      if (S.game === 'wrote') return `<section class="round"><div class="kicker">${esc(r.prompt)}</div><blockquote>${esc(r.title)}</blockquote><p class="note">Чей это ответ?</p>${bar}</section>`;
+      if (S.game === 'know') return `<section class="round">${portrait(r)}<div class="options">${r.options.map(o => `<div class="option">${esc(o)}</div>`).join('')}</div>${bar}</section>`;
+      return `<section class="round">${step}<h1>${esc(r.title)}</h1>${bar}</section>`;
+    },
+    reveal() {
+      const r = current(), res = S.result;
+      if (S.game === 'mime') return `<section class="round"><div class="intro"><div class="pic">${face(S.players[r.hero].face)}</div></div><h1>${esc(res.text)}</h1><div class="hits">${hitList(r)}</div></section>`;
+      if (S.game === 'wrote') return `<section class="round"><div class="kicker">${esc(r.prompt)}</div><blockquote class="small">${esc(r.title)}</blockquote><div class="author"><div class="pic">${face(S.players[r.hero].face)}</div><h1>${esc(res.text)}</h1></div><p class="note">${res.right.length ? `Угадали: ${res.right.map(id => esc(S.players[id].name)).join(', ')}. ` : 'Никто не угадал! '}${res.fooled ? `Автору +${res.fooled}` : ''}</p></section>`;
+      if (S.game === 'photo') return `<section class="round"><figure class="photo"><div><img src="${photos[r.hero] || ''}" alt="Фото: ${esc(S.players[r.hero].name)}"></div><figcaption>Это ${esc(S.players[r.hero].name)}!</figcaption></figure><p class="note">${res.right.length ? 'Мандарины получают: ' + res.right.map(id => `${esc(S.players[id].name)} +${res.deltas[id]}`).join(', ') : 'Никто не узнал! Герою фото +3'}</p></section>`;
+      if (S.game === 'know') return `<section class="round">${portrait(r)}<div class="options">${r.options.map((o, i) => `<div class="option ${res.truth === null ? '' : String(i) === res.truth ? 'right' : 'dim'}">${esc(o)}<span class="minis">${minis(Object.keys(res.votes).filter(id => id !== r.hero && res.votes[id] === String(i)))}</span></div>`).join('')}</div><p class="note">${res.truth === null ? esc(res.text) : res.right.length ? `Угадали: ${res.right.map(id => esc(S.players[id].name)).join(', ')}` : 'Никто не угадал. Вы точно друзья?'}</p></section>`;
+      const rows = Object.entries(res.counts).sort((a, b) => b[1] - a[1]).slice(0, 4), max = rows[0]?.[1] || 1;
+      return `<section class="round"><h1 class="small">${esc(r.title)}</h1><h1 class="answer">${esc(res.text)}</h1><div class="bars">${rows.map(([id, n]) => `
+        <div class="bar ${res.top.includes(id) ? 'top' : ''}">${face(S.players[id].face)}<span>${esc(S.players[id].name)}</span><div class="fill" style="width:${Math.max(14, n / max * 100)}%"><span>${n}</span><span class="minis">${minis(Object.keys(res.votes).filter(v => res.votes[v] === id))}</span></div></div>`).join('')}</div></section>`;
+    },
+    scores() {
+      const rows = ranking(), max = Math.max(1, rows[0]?.score || 0);
+      return `<section class="scores"><h1>Кто сколько собрал</h1><div class="bars" style="--f:calc(var(--u) * ${Math.min(4.2, 30 / rows.length - .7).toFixed(2)});font-size:calc(var(--u) * ${rows.length > 9 ? 1.4 : 1.8})">${rows.map((p, i) => `<div class="bar ${i === 0 ? 'top' : ''}">${face(p.face)}<span>${esc(p.name)}</span><div class="fill" style="width:${Math.max(12, p.score / max * 100)}%"><span>${p.score}</span>${FRUIT}</div></div>`).join('')}</div></section>`;
+    },
+    final() {
+      const rows = ranking(), three = [rows[1], rows[0], rows[2]];
+      const heights = [8.5, 11.5, 6.5];
+      const winners = rows.filter(p => p.score === rows[0].score).map(p => esc(p.name));
+      return `<section class="final"><h1>${winners.length > 1 ? `${winners.slice(0, 3).join(' и ')} делят ящик!` : `${winners[0]} уносит весь ящик!`}</h1><div class="podium">${three.map((p, i) => p ? `<div class="step ${i === 1 ? 'first' : ''}"><div class="pic">${face(p.face)}</div><div class="block" style="min-height:calc(var(--u) * ${heights[i]})"><b>${esc(p.name)}</b>${fruits(p.score)}</div></div>` : '').join('')}</div><div class="awards">${awards().map(([title, p]) => `<div><b>${title}</b>${esc(p.name)}</div>`).join('')}</div></section>`;
+    }
+  };
+  const hitList = r => r.hits.map(h => `<span>${esc(h.word)} <i>${esc(S.players[h.who]?.name || '')}</i></span>`).join('');
+  function drawHits() { if ($('hits')) $('hits').innerHTML = hitList(current()); }
+  const portrait = r => `<div class="portrait"><div class="pic">${face(S.players[r.hero].face)}</div><div><div class="kicker" style="margin:0">Герой раунда: ${esc(S.players[r.hero].name)} · ${S.round + 1} из ${S.rounds.length}</div><h1 style="font-size:calc(var(--u) * 4)">${esc(r.title)}</h1></div></div>`;
+  const minis = ids => ids.map(id => `<span>${face(S.players[id].face)}</span>`).join('');
+
+  function awards() {
+    const best = key => list().reduce((a, p) => (p.stats[key] > (a?.stats[key] || 0) ? p : a), null);
+    return [['Голос народа', best('major')], ['Главная тема вечера', best('chosen')], ['Оскар за крокодила', best('mime')], ['Тайный автор', best('sly')], ['Орлиный глаз', best('photo')], ['Знает всех', best('knows')], ['Открытая книга', best('known')]].filter(a => a[1]).slice(0, 5);
+  }
+
+  function draw() {
+    if (S.phase === 'lobby') crowdKey = '';
+    stage.innerHTML = views[S.phase]();
+  }
+  let crowdKey = '';
+  function drawCrowd() {
+    const people = list(), key = JSON.stringify(people.map(p => [p.id, p.name, p.face, isOn(p.id), Boolean(photos[p.id])]));
+    if (key === crowdKey) return;
+    crowdKey = key;
+    const box = $('crowd'), old = new Set([...box.children].map(n => n.dataset.id));
+    if (people.some(p => !old.has(p.id)) && old.size + people.length) sound('join');
+    box.innerHTML = people.map(p => `<div class="guest" data-id="${esc(p.id)}" style="${old.has(p.id) ? 'animation:none' : ''}${isOn(p.id) ? '' : ';opacity:.45'}"><div>${face(p.face)}</div><b>${esc(p.name)}</b><small>${photos[p.id] ? 'фото есть' : 'без фото'}</small></div>`).join('');
+  }
+
+  function drawFooter() {
+    $('footer').hidden = false;
+    $('code').textContent = S.code;
+    const collecting = S.phase === 'q' && S.game !== 'mime';
+    $('strip').innerHTML = ['lobby', 'scores', 'final'].includes(S.phase) ? '' : list().map(p => `<div class="chip ${isOn(p.id) ? '' : 'off'} ${collecting && answers[p.id] ? 'done' : ''}"><div class="pic">${face(p.face)}</div><b>${esc(p.name)}</b><span>${p.score} ${FRUIT}</span></div>`).join('');
+    const label = { lobby: 'Начинаем!', menu: 'Подвести итоги', intro: 'Поехали!', ready: 'Начать показывать', q: current()?.write ? 'Хватит писать' : S.game === 'mime' ? 'Закончить раньше' : 'Показать ответ', reveal: S.round + 1 >= S.rounds.length ? 'К счёту' : 'Дальше', scores: 'В меню', final: 'Играть ещё' }[S.phase];
+    $('next').textContent = label;
+    $('settings-btn').hidden = ['ready', 'q'].includes(S.phase);
+    $('next').hidden = S.phase === 'menu' && !S.played.length;
+    $('next').disabled = S.phase === 'lobby' && present().length < 3;
+    if ($('next').disabled) $('next').textContent = 'Нужно хотя бы трое';
+  }
+
+  function hello() {
+    $('footer').hidden = true;
+    document.body.dataset.game = '';
+    stage.innerHTML = `<section class="hello"><div><h1>Мандариновый переполох</h1><p>Пять новогодних игр для своих. Вопросы на телевизоре, ответы на телефонах, победителю весь ящик мандаринов.</p><button class="btn" id="create" type="button" style="font-size:calc(var(--u) * 2.6)">Собрать компанию</button></div><div class="hero-pic">${face(0)}</div></section>`;
+    $('create').disabled = !Party.ready();
+    $('create').onclick = () => { S = fresh(Party.newCode()); photos = {}; savePhotos(); save(); drawn = ''; connect(S.code); sound('start'); update(); };
+  }
+  const playerLink = () => new URL('./', location.href.split(/[?#]/)[0]).href + '#' + S.code;
+
+  /* ---------- Настройки ---------- */
+  function drawSettings() {
+    $('people').innerHTML = list().map(p => `<div class="person"><div>${face(p.face)}</div><b>${esc(p.name)}</b><button type="button" data-host="${esc(p.id)}" aria-pressed="${p.id === S.host}">${p.id === S.host ? 'Пульт здесь' : 'Дать пульт'}</button><button type="button" data-kick="${esc(p.id)}" aria-label="Убрать игрока ${esc(p.name)}">Убрать</button></div>`).join('') || '<p>Пока никого</p>';
+    document.querySelectorAll('.seg').forEach(seg => [...seg.children].forEach(b => b.setAttribute('aria-pressed', String(Number(b.value) === S.settings[seg.dataset.setting]))));
+  }
+  $('settings-btn').onclick = () => { $('own-who').value = S.own; drawSettings(); $('settings').showModal(); };
+  $('settings-close').onclick = () => $('settings').close();
+  $('settings').addEventListener('close', () => { if (S) { S.own = $('own-who').value.slice(0, 6000); save(); } });
+  $('settings').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const seg = b.closest('.seg');
+    if (seg) S.settings[seg.dataset.setting] = Number(b.value);
+    else if (b.dataset.host) S.host = b.dataset.host;
+    else if (b.dataset.kick) {
+      const id = b.dataset.kick;
+      room.child('seats/' + id).remove().catch(() => {});
+      if (['q', 'intro', 'ready', 'reveal'].includes(S.phase)) S.phase = 'menu', S.key = Party.newId(), timers.forEach(clearTimeout);
+      delete S.players[id]; delete seats[id]; delete photos[id]; savePhotos();
+      if (S.host === id) S.host = present()[0]?.id || '';
+    } else return;
+    save(); drawSettings(); update();
+  });
+  let sure = false;
+  $('end').onclick = () => {
+    if (!sure) { sure = true; $('end').textContent = 'Точно удалить игру и фото?'; setTimeout(() => { sure = false; $('end').textContent = 'Закончить и всё удалить'; }, 4000); return; }
+    sure = false; $('end').textContent = 'Закончить и всё удалить';
+    timers.forEach(clearTimeout);
+    ['seats', 'answers', 'photos', 'cmd'].forEach(n => room.child(n).off());
+    room.remove().catch(() => {});
+    room = null; S = null; photos = {}; seats = {}; published = ''; drawn = '';
+    store.remove('tv'); store.remove('photos');
+    $('settings').close(); hello();
+  };
+
+  /* ---------- Кнопки ---------- */
+  $('next').onclick = next;
+  stage.addEventListener('click', e => { const b = e.target.closest('.game'); if (b) startGame(b.value); });
+  document.addEventListener('keydown', e => {
+    if (!S || $('settings').open || /BUTTON|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); if (S.phase !== 'menu') next(); }
+  });
+
+  /* ---------- Звук ---------- */
+  let audio = null;
+  function sound(name) {
+    try {
+      audio ||= new AudioContext();
+      if (audio.state === 'suspended') audio.resume();
+      const notes = { join: [660, 880], start: [523, 659, 784, 1047], round: [587, 784], win: [659, 784, 988, 1319], miss: [392, 311], final: [523, 659, 784, 1047, 784, 1047, 1319, 1568] }[name];
+      notes.forEach((f, i) => {
+        const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .11;
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .28);
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .3);
+      });
+    } catch { /* без звука тоже весело */ }
+  }
+
+  /* ---------- Конфетти ---------- */
+  const canvas = $('confetti'), ctx = canvas.getContext('2d');
+  let bits = [];
+  function confetti(count) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    canvas.width = innerWidth; canvas.height = innerHeight;
+    const colors = ['#ffd23f', '#ffffff', '#d81b60', '#1fb6c9', '#8fd14f', '#ff8c1a'];
+    const idle = !bits.length;
+    for (let i = 0; i < count; i++) bits.push({ x: Math.random() * canvas.width, y: -20 - Math.random() * canvas.height * .4, s: 8 + Math.random() * 12, v: 3 + Math.random() * 4, w: Math.random() * 6, r: Math.random() * 6, c: colors[i % colors.length] });
+    if (idle) requestAnimationFrame(fall);
+  }
+  function fall() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    bits = bits.filter(b => b.y < canvas.height + 30);
+    for (const b of bits) {
+      b.y += b.v; b.r += .08; b.x += Math.sin(b.r + b.w) * 1.4;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillStyle = b.c; ctx.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .6); ctx.restore();
+    }
+    if (bits.length) requestAnimationFrame(fall);
+  }
+
+  /* ---------- Гирлянда и запуск ---------- */
+  let offTimer = 0;
+  const bulbs = ['#ffd23f', '#ff5d73', '#5ce1e6', '#b6f36b', '#ffffff'];
+  let wire = 'M0 8', lamps = '';
+  for (let i = 0; i < 8; i++) {
+    wire += ` Q${i * 200 + 100} 74 ${(i + 1) * 200} 8`;
+    for (const t of [.18, .5, .82]) lamps += `<circle cx="${i * 200 + 200 * t}" cy="${8 + 66 * 2 * t * (1 - t) + 10}" r="10" fill="${bulbs[(i * 3 + Math.round(t * 3)) % 5]}"/>`;
+  }
+  $('garland').innerHTML = `<path d="${wire}" fill="none" stroke="#1c2321" stroke-width="4"/>${lamps}`;
+
+  if (Party.ready()) Party.onConnection(v => { online = v; clearTimeout(offTimer); if (v) $('offline').hidden = true; else offTimer = setTimeout(() => { $('offline').hidden = false; }, 4000); });
+  try { S = JSON.parse(store.get('tv')); photos = JSON.parse(store.get('photos')) || {}; } catch { S = null; }
+  if (S && Party.isCode(S.code) && Party.ready()) {
+    if (['q', 'ready'].includes(S.phase)) { S.round--; S.phase = 'intro'; S.key = Party.newId(); } // раунд, прерванный перезагрузкой, начнём заново
+    connect(S.code); update();
+  } else { S = null; hello(); }
+})();
+</script>
+</body>
+</html>
